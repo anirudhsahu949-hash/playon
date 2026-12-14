@@ -40,10 +40,10 @@ import { City, fetchCities, guessCity } from "../../utils/cities";
 
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
 
-const DARK = "#081120";
-const GREEN = "#0E6B37";
-const WA_GREEN = "#1FA855";
-const RED = "#B42318";
+const DARK = "#0A0F1E";
+const GREEN = "#15803D";
+const WA_GREEN = "#25D366";
+const RED = "#B91C1C";
 const INK = "#111827";
 const MUTED = "#6B7280";
 
@@ -414,7 +414,7 @@ export default function TurfRequests() {
 
   const statusPill = (st: Status) => (
     <View style={[s.pill, st === "pending" ? s.pillPending : st === "approved" ? s.pillApproved : s.pillRejected]}>
-      <Text style={[s.pillTxt, st === "pending" ? { color: "#7A5300" } : st === "approved" ? { color: GREEN } : { color: RED }]}>
+      <Text style={[s.pillTxt, st === "pending" ? { color: "#B45309" } : st === "approved" ? { color: GREEN } : { color: RED }]}>
         {st.toUpperCase()}
       </Text>
     </View>
@@ -428,7 +428,7 @@ export default function TurfRequests() {
       <View style={[s.header, { paddingTop: insets.top + 8 }]}>
         <View style={s.headerRow}>
           <TouchableOpacity style={s.backBtn} onPress={() => router.back()} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={20} color="#fff" />
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={s.headerTitle}>Turf Requests</Text>
         </View>
@@ -447,7 +447,7 @@ export default function TurfRequests() {
       <View style={s.fromRow}>
         {([["all", "All"], ["owner", "Owners"], ["player", "Players"]] as const).map(([k, label]) => (
           <TouchableOpacity key={k} style={[s.cityChip, from === k && s.cityChipOn]} onPress={() => { setFrom(k); setOpenId(null); }}>
-            <Text style={[s.cityTxt, from === k && { color: "#fff" }]}>{label}</Text>
+            <Text style={[s.cityTxt, from === k && { color: "#FFFFFF" }]}>{label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -458,7 +458,7 @@ export default function TurfRequests() {
           contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
           {cities.map((c) => (
             <TouchableOpacity key={c} style={[s.cityChip, city === c && s.cityChipOn]} onPress={() => setCity(c)}>
-              <Text style={[s.cityTxt, city === c && { color: "#fff" }]}>{c}</Text>
+              <Text style={[s.cityTxt, city === c && { color: "#FFFFFF" }]}>{c}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -540,7 +540,7 @@ export default function TurfRequests() {
                               <View key={url + i}>
                                 <Image source={{ uri: cldThumb(url, 300) }} style={s.thumb} />
                                 <TouchableOpacity style={s.thumbX} onPress={() => removePhoto(r, i)} accessibilityLabel="Remove photo">
-                                  <Ionicons name="close" size={14} color="#fff" />
+                                  <Ionicons name="close" size={14} color="#FFFFFF" />
                                 </TouchableOpacity>
                               </View>
                             ))}
@@ -550,7 +550,7 @@ export default function TurfRequests() {
                           <TextInput style={[s.input, { flex: 1 }]} placeholder="Paste image link" placeholderTextColor="#9CA3AF"
                             autoCapitalize="none" value={photoInput} onChangeText={setPhotoInput} />
                           <TouchableOpacity style={s.addPhotoBtn} onPress={() => addPhoto(r)} accessibilityLabel="Add photo">
-                            <Ionicons name="add" size={22} color="#fff" />
+                            <Ionicons name="add" size={22} color="#FFFFFF" />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -565,8 +565,8 @@ export default function TurfRequests() {
                       {isPlayerReq(r) ? null : (
                         <TouchableOpacity style={[s.outlineBtn, { borderColor: WA_GREEN }]}
                           onPress={() => openWhatsApp(r.whatsappPhone || r.phone, `Hi ${r.ownerName}, this is Team PlayOn about your turf listing (${r.requestCode}).`)}>
-                          <Ionicons name="logo-whatsapp" size={16} color="#137A3C" />
-                          <Text style={[s.outlineTxt, { color: "#137A3C" }]}>WhatsApp</Text>
+                          <Ionicons name="logo-whatsapp" size={16} color="#15803D" />
+                          <Text style={[s.outlineTxt, { color: "#15803D" }]}>WhatsApp</Text>
                         </TouchableOpacity>
                       )}
                       {r.status === "pending" && (
@@ -584,7 +584,7 @@ export default function TurfRequests() {
                           <Text style={s.rejectTxt}>Reject</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={[s.approveBtn, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => approve(r)}>
-                          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.approveTxt}>Approve & go live</Text>}
+                          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.approveTxt}>Approve & go live</Text>}
                         </TouchableOpacity>
                       </View>
                     )}
@@ -599,7 +599,7 @@ export default function TurfRequests() {
                             <Text style={s.outlineTxt}>Cancel</Text>
                           </TouchableOpacity>
                           <TouchableOpacity style={[s.approveBtn, { backgroundColor: RED }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => reject(r)}>
-                            {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.approveTxt}>Confirm reject</Text>}
+                            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.approveTxt}>Confirm reject</Text>}
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -634,7 +634,7 @@ export default function TurfRequests() {
                         <Text style={s.outlineTxt}>Cancel</Text>
                       </TouchableOpacity>
                       <TouchableOpacity style={[s.approveBtn, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => saveEdit(r)}>
-                        {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.approveTxt}>Save changes</Text>}
+                        {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.approveTxt}>Save changes</Text>}
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -649,40 +649,40 @@ export default function TurfRequests() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F0F4F8" },
+  root: { flex: 1, backgroundColor: "#F4F6FA" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   header: { backgroundColor: DARK, paddingHorizontal: 12 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center" },
-  headerTitle: { color: "#fff", fontSize: 19, fontWeight: "900" },
+  headerTitle: { color: "#FFFFFF", fontSize: 19, fontWeight: "900" },
   tabs: { flexDirection: "row", marginTop: 8 },
   tab: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
-  tabOn: { borderBottomColor: "#B9F24C" },
+  tabOn: { borderBottomColor: "#22C55E" },
   tabTxt: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
-  tabTxtOn: { color: "#fff", fontWeight: "900" },
+  tabTxtOn: { color: "#FFFFFF", fontWeight: "900" },
 
-  cityChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", justifyContent: "center" },
+  cityChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB", justifyContent: "center" },
   cityChipOn: { backgroundColor: DARK, borderColor: DARK },
   cityTxt: { fontSize: 13, fontWeight: "700", color: INK },
 
   empty: { alignItems: "center", paddingVertical: 48, gap: 8 },
   emptyTxt: { fontSize: 14, color: MUTED, fontWeight: "600" },
 
-  card: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#E5E7EB", overflow: "hidden" },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E5E7EB", overflow: "hidden" },
   cardOpen: { borderWidth: 2, borderColor: GREEN, paddingBottom: 14 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14 },
   turfName: { fontSize: 16, fontWeight: "900", color: INK },
   meta: { fontSize: 12, color: MUTED, marginTop: 3 },
   pill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
-  pillPending: { backgroundColor: "#FFF3D6" },
-  pillApproved: { backgroundColor: "#E3F2E7" },
-  pillRejected: { backgroundColor: "#FDE8E7" },
+  pillPending: { backgroundColor: "#FFFBEB" },
+  pillApproved: { backgroundColor: "#F0FDF4" },
+  pillRejected: { backgroundColor: "#FEF2F2" },
   pillPlayer: { backgroundColor: "#DBEAFE" },
   fromRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   pillTxt: { fontSize: 11, fontWeight: "900" },
 
-  details: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#EEF1EF", rowGap: 12 },
+  details: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#F4F6FA", rowGap: 12 },
   detail: { width: "50%", paddingRight: 8 },
   detailLabel: { fontSize: 11, fontWeight: "700", color: MUTED, marginBottom: 4, letterSpacing: 0.3 },
   detailValue: { fontSize: 13, color: INK },
@@ -695,11 +695,11 @@ const s = StyleSheet.create({
   editGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 
   btnRow: { flexDirection: "row", gap: 8, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 2 },
-  outlineBtn: { flex: 1, height: 44, borderRadius: 10, borderWidth: 1, borderColor: "#D1D5DB", backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  outlineBtn: { flex: 1, height: 44, borderRadius: 10, borderWidth: 1, borderColor: "#D1D5DB", backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   outlineTxt: { fontSize: 13, fontWeight: "800", color: INK },
-  rejectBtn: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: RED, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  rejectBtn: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: RED, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   rejectTxt: { fontSize: 14, fontWeight: "800", color: RED },
   approveBtn: { flex: 2, height: 48, borderRadius: 12, backgroundColor: GREEN, alignItems: "center", justifyContent: "center" },
-  approveTxt: { fontSize: 14, fontWeight: "900", color: "#fff" },
+  approveTxt: { fontSize: 14, fontWeight: "900", color: "#FFFFFF" },
   note: { fontSize: 12, color: GREEN, fontWeight: "700", paddingHorizontal: 14, paddingTop: 12 },
 });

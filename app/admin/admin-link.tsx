@@ -65,7 +65,7 @@ export default function AppConfig() {
       {/* Header */}
        <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <View>
           <Text style={s.headerTitle}>App Config</Text>
@@ -139,9 +139,9 @@ export default function AppConfig() {
               disabled={saving}
             >
               {saving
-                ? <ActivityIndicator color="#fff" />
+                ? <ActivityIndicator color="#FFFFFF" />
                 : <>
-                    <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                    <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                     <Text style={s.saveBtnTxt}>Save Link</Text>
                   </>
               }
@@ -163,7 +163,7 @@ export default function AppConfig() {
 }
 
 const s = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:   { flex: 1, backgroundColor: "#F4F6FA" },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
     backgroundColor: DARK,
@@ -175,21 +175,21 @@ const s = StyleSheet.create({
     paddingBottom: 18,
   },
   backBtn:    { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", justifyContent: "center", alignItems: "center" },
-  headerTitle:{ color: "#fff", fontSize: 18, fontWeight: "900" },
+  headerTitle:{ color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
   headerSub:  { color: "#9CA3AF", fontSize: 12, marginTop: 2 },
   body:       { padding: 16 },
-  card:       { backgroundColor: "#fff", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: "#E5E7EB" },
+  card:       { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: "#E5E7EB" },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
-  cardIconWrap:{ width: 42, height: 42, borderRadius: 12, backgroundColor: "#F0FDFA", borderWidth: 1, borderColor: "#99F6E4", justifyContent: "center", alignItems: "center" },
+  cardIconWrap:{ width: 42, height: 42, borderRadius: 12, backgroundColor: "#F0FDFA", borderWidth: 1, borderColor: "#CCFBF1", justifyContent: "center", alignItems: "center" },
   cardTitle:  { fontSize: 16, fontWeight: "800", color: "#111827" },
   cardSub:    { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
   fieldLabel: { fontSize: 11, fontWeight: "800", color: "#374151", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 7 },
   input:      { backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: "#111827", minHeight: 52 },
   hint:       { fontSize: 11, color: "#9CA3AF", marginTop: 6, lineHeight: 17 },
-  preview:    { flexDirection: "row", alignItems: "flex-start", gap: 6, backgroundColor: "#F0FDF4", borderRadius: 10, padding: 10, marginTop: 10, borderWidth: 1, borderColor: "#86EFAC" },
+  preview:    { flexDirection: "row", alignItems: "flex-start", gap: 6, backgroundColor: "#F0FDF4", borderRadius: 10, padding: 10, marginTop: 10, borderWidth: 1, borderColor: "#BBF7D0" },
   previewTxt: { fontSize: 12, color: "#15803D", fontWeight: "600", flex: 1 },
   saveBtn:    { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: DARK, paddingVertical: 14, borderRadius: 14, marginTop: 16 },
-  saveBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   infoCard:   { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: "#EFF6FF", borderRadius: 14, padding: 14, marginTop: 14, borderWidth: 1, borderColor: "#BFDBFE" },
   infoTxt:    { fontSize: 12, color: "#1D4ED8", fontWeight: "600", flex: 1, lineHeight: 18 },
 });

@@ -470,7 +470,7 @@ export default function AdminBankVerification() {
                         s.statusBadge,
                         {
                           backgroundColor: owner.banking.verified
-                            ? "#D1FAE5"
+                            ? "#DCFCE7"
                             : "#FEF3C7",
                         },
                       ]}
@@ -492,7 +492,7 @@ export default function AdminBankVerification() {
                           {
                             color: owner.banking.verified
                               ? "#15803D"
-                              : "#92400E",
+                              : "#B45309",
                           },
                         ]}
                       >
@@ -639,7 +639,7 @@ export default function AdminBankVerification() {
                       m.statusBox,
                       {
                         backgroundColor: selectedOwner.banking.verified
-                          ? "#D1FAE5"
+                          ? "#DCFCE7"
                           : "#FEF3C7",
                       },
                     ]}
@@ -662,7 +662,7 @@ export default function AdminBankVerification() {
                           {
                             color: selectedOwner.banking.verified
                               ? "#15803D"
-                              : "#92400E",
+                              : "#B45309",
                           },
                         ]}
                       >
@@ -675,8 +675,8 @@ export default function AdminBankVerification() {
                           m.statusBoxSub,
                           {
                             color: selectedOwner.banking.verified
-                              ? "#065F46"
-                              : "#78350F",
+                              ? "#15803D"
+                              : "#B45309",
                           },
                         ]}
                       >
@@ -701,13 +701,13 @@ export default function AdminBankVerification() {
                       disabled={actionLoading}
                     >
                       {actionLoading ? (
-                        <ActivityIndicator color="#fff" />
+                        <ActivityIndicator color="#FFFFFF" />
                       ) : (
                         <>
                           <Ionicons
                             name="checkmark-circle-outline"
                             size={16}
-                            color="#fff"
+                            color="#FFFFFF"
                           />
                           <Text style={m.approveBtnText}>Approve</Text>
                         </>
@@ -808,10 +808,10 @@ export default function AdminBankVerification() {
                 disabled={actionLoading}
               >
                 {actionLoading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
                   <>
-                    <Ionicons name="close-circle-outline" size={16} color="#fff" />
+                    <Ionicons name="close-circle-outline" size={16} color="#FFFFFF" />
                     <Text style={r.confirmTxt}>Confirm Rejection</Text>
                   </>
                 )}
@@ -834,10 +834,10 @@ export default function AdminBankVerification() {
   );
 }
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F8FAFC" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   scroll: { paddingBottom: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  loadText: { marginTop: 12, fontSize: 14, color: "#64748B", fontWeight: "600" },
+  loadText: { marginTop: 12, fontSize: 14, color: "#6B7280", fontWeight: "600" },
 
   // Header
   header: {
@@ -849,8 +849,8 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#fff" },
-  headerSub: { fontSize: 12, color: "#94A3B8", marginTop: 4 },
+  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
+  headerSub: { fontSize: 12, color: "#9CA3AF", marginTop: 4 },
   headerIcon: {
     width: 56,
     height: 56,
@@ -881,13 +881,13 @@ const s = StyleSheet.create({
   statNumber: {
     fontSize: 24,
     fontWeight: "900",
-    color: "#0F172A",
+    color: "#0A0F1E",
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: "#6B7280",
     textTransform: "uppercase",
   },
 
@@ -899,15 +899,15 @@ const s = StyleSheet.create({
     marginHorizontal: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E5E7EB",
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: "#0F172A",
+    color: "#0A0F1E",
   },
 
   // Tabs
@@ -922,12 +922,12 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E5E7EB",
     alignItems: "center",
   },
   tabActive: { backgroundColor: "#3B82F6" },
-  tabText: { fontSize: 12, fontWeight: "700", color: "#64748B" },
-  tabTextActive: { color: "#fff" },
+  tabText: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
+  tabTextActive: { color: "#FFFFFF" },
 
   // Empty State
   emptyState: {
@@ -937,12 +937,12 @@ const s = StyleSheet.create({
   emptyStateTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#0A0F1E",
     marginTop: 12,
   },
   emptyStateSub: {
     fontSize: 13,
-    color: "#64748B",
+    color: "#6B7280",
     marginTop: 4,
     textAlign: "center",
     paddingHorizontal: 16,
@@ -953,11 +953,11 @@ const s = StyleSheet.create({
   ownerCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E5E7EB",
     overflow: "hidden",
   },
   ownerCardLast: { marginBottom: 0 },
@@ -970,9 +970,9 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   ownerInfo: { flex: 1 },
-  ownerName: { fontSize: 15, fontWeight: "800", color: "#0F172A" },
-  ownerBusiness: { fontSize: 12, color: "#64748B", marginTop: 2 },
-  ownerEmail: { fontSize: 12, color: "#94A3B8", marginTop: 1 },
+  ownerName: { fontSize: 15, fontWeight: "800", color: "#0A0F1E" },
+  ownerBusiness: { fontSize: 12, color: "#6B7280", marginTop: 2 },
+  ownerEmail: { fontSize: 12, color: "#9CA3AF", marginTop: 1 },
   statusBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -985,7 +985,7 @@ const s = StyleSheet.create({
 
   // Bank Preview
   bankPreview: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F9FAFB",
     borderRadius: 10,
     padding: 10,
     marginBottom: 8,
@@ -995,10 +995,10 @@ const s = StyleSheet.create({
   bankPreviewLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: "#9CA3AF",
     textTransform: "uppercase",
   },
-  bankPreviewValue: { fontSize: 12, fontWeight: "700", color: "#0F172A" },
+  bankPreviewValue: { fontSize: 12, fontWeight: "700", color: "#0A0F1E" },
 
   // Updated Date
   updatedDate: {
@@ -1008,7 +1008,7 @@ const s = StyleSheet.create({
   },
   updatedDateText: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: "#9CA3AF",
   },
 });
 
@@ -1016,7 +1016,7 @@ const s = StyleSheet.create({
 const m = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
@@ -1028,18 +1028,18 @@ const m = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E5E7EB",
     alignSelf: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 22, fontWeight: "900", color: "#0F172A", marginBottom: 20 },
+  title: { fontSize: 22, fontWeight: "900", color: "#0A0F1E", marginBottom: 20 },
 
   // Sections
   section: { marginBottom: 24 },
   sectionTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#0A0F1E",
     marginBottom: 12,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -1051,17 +1051,17 @@ const m = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: "#F4F6FA",
   },
-  infoLabel: { fontSize: 12, color: "#64748B", fontWeight: "700" },
-  infoValue: { fontSize: 13, fontWeight: "800", color: "#0F172A" },
+  infoLabel: { fontSize: 12, color: "#6B7280", fontWeight: "700" },
+  infoValue: { fontSize: 13, fontWeight: "800", color: "#0A0F1E" },
 
   // Bank Box
   bankBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F9FAFB",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E5E7EB",
     padding: 16,
   },
   bankRow: {
@@ -1070,16 +1070,16 @@ const m = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
   },
-  bankLabel: { fontSize: 12, color: "#64748B", fontWeight: "700" },
+  bankLabel: { fontSize: 12, color: "#6B7280", fontWeight: "700" },
   bankValue: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#0A0F1E",
     textAlign: "right",
     flex: 1,
     marginLeft: 12,
   },
-  divider: { height: 1, backgroundColor: "#E2E8F0" },
+  divider: { height: 1, backgroundColor: "#E5E7EB" },
 
   // Status Box
   statusBox: {
@@ -1102,7 +1102,7 @@ const m = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
   },
-  approveBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  approveBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   rejectBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -1141,7 +1141,7 @@ const m = StyleSheet.create({
 const r = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "80%",
@@ -1153,7 +1153,7 @@ const r = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E5E7EB",
     alignSelf: "center",
     marginBottom: 16,
   },
@@ -1224,7 +1224,7 @@ const r = StyleSheet.create({
     marginTop: 20,
   },
   confirmTxt: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontWeight: "800",
     fontSize: 15,
   },

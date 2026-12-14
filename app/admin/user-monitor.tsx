@@ -14,11 +14,11 @@ import {
 import { db } from "../../firebaseConfig";
 import AdminNavBar from "./adminavabar";
 
-const DARK    = "#0B1220";
+const DARK    = "#0A0F1E";
 const WHITE   = "#FFFFFF";
-const GREEN   = "#4DB408";
-const GREEN_LT= "#EBF9E0";
-const BODY_BG = "#F5F6FA";
+const GREEN   = "#16A34A";
+const GREEN_LT= "#F0FDF4";
+const BODY_BG = "#F4F6FA";
 const GRAY1   = "#F3F4F6";
 const GRAY2   = "#E5E7EB";
 const GRAY3   = "#9CA3AF";
@@ -88,7 +88,7 @@ function initials(name?: string) {
   return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 }
 function avatarColor(id: string) {
-  const colors = ["#6366F1","#0EA5A4","#F59E0B","#EF4444","#8B5CF6","#EC4899","#14B8A6","#F97316"];
+  const colors = ["#6366F1","#0EA5A4","#F59E0B","#EF4444","#7C3AED","#EC4899","#0EA5A4","#D97706"];
   let h = 0;
   for (let i = 0; i < id.length; i++) h = id.charCodeAt(i) + ((h << 5) - h);
   return colors[Math.abs(h) % colors.length];
@@ -98,7 +98,7 @@ function toMidnight(d: Date): Date {
 }
 
 const STATUS_META: Record<UserStatus, { label: string; color: string; bg: string; icon: any }> = {
-  active:      { label: "Active",      color: "#059669", bg: "#D1FAE5", icon: "checkmark-circle"  },
+  active:      { label: "Active",      color: "#16A34A", bg: "#DCFCE7", icon: "checkmark-circle"  },
   blocked:     { label: "Blocked",     color: "#DC2626", bg: "#FEE2E2", icon: "ban"               },
   deactivated: { label: "Deactivated", color: "#6B7280", bg: GRAY1,     icon: "pause-circle"      },
 };
@@ -349,7 +349,7 @@ const UserCard = React.memo(function UserCard({ user, onPress }: { user: AppUser
         <View style={uc.statsRow}>
           {[
             { val: String(user.totalBookings ?? 0), lbl: "Bookings",  color: "#6366F1" },
-            { val: fmt(user.totalSpent ?? 0),       lbl: "Spent",     color: "#059669" },
+            { val: fmt(user.totalSpent ?? 0),       lbl: "Spent",     color: "#16A34A" },
             { val: String(user.cancelledBookings ?? 0), lbl: "Cancelled", color: "#DC2626" },
             { val: `${cancelRate}%`,                lbl: "Cancel %",  color: "#D97706" },
           ].map((st, i) => (
@@ -509,8 +509,8 @@ function UserDetailModal({ user, visible, onClose, onUpdated, onDeleted, allBook
             {!!user.phone && (
               <>
                 <TouchableOpacity style={dm.contactBtn} onPress={() => Linking.openURL(`tel:${user.phone}`)}>
-                  <Ionicons name="call-outline" size={17} color="#059669" />
-                  <Text style={[dm.contactLbl, { color: "#059669" }]}>Call</Text>
+                  <Ionicons name="call-outline" size={17} color="#16A34A" />
+                  <Text style={[dm.contactLbl, { color: "#16A34A" }]}>Call</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={dm.contactBtn} onPress={() => {
                   const c = (user.phone||"").replace(/\D/g,"");
@@ -529,7 +529,7 @@ function UserDetailModal({ user, visible, onClose, onUpdated, onDeleted, allBook
             <View style={dm.statsGrid}>
               {[
                 { label: "Total bookings", value: String(user.totalBookings ?? 0),     color: "#6366F1" },
-                { label: "Total spent",    value: fmt(user.totalSpent ?? 0),            color: "#059669" },
+                { label: "Total spent",    value: fmt(user.totalSpent ?? 0),            color: "#16A34A" },
                 { label: "Cancelled",      value: String(user.cancelledBookings ?? 0),  color: "#DC2626" },
                 { label: "Cancel rate",    value: `${cancelRate}%`,                     color: "#D97706" },
               ].map((s,i) => (
@@ -545,10 +545,10 @@ function UserDetailModal({ user, visible, onClose, onUpdated, onDeleted, allBook
           <View style={dm.card}>
             <Text style={dm.sectionLbl}>Account Control</Text>
             {status !== "active" && (
-              <TouchableOpacity style={[dm.actionBtn, { backgroundColor: "#F0FDF4", borderColor: "#D1FAE5" }]}
+              <TouchableOpacity style={[dm.actionBtn, { backgroundColor: "#F0FDF4", borderColor: "#DCFCE7" }]}
                 onPress={() => changeStatus("active")} disabled={updating}>
-                <Ionicons name="checkmark-circle-outline" size={17} color="#059669" />
-                <Text style={[dm.actionTxt, { color: "#059669" }]}>Activate account</Text>
+                <Ionicons name="checkmark-circle-outline" size={17} color="#16A34A" />
+                <Text style={[dm.actionTxt, { color: "#16A34A" }]}>Activate account</Text>
               </TouchableOpacity>
             )}
             {status !== "deactivated" && (
@@ -559,7 +559,7 @@ function UserDetailModal({ user, visible, onClose, onUpdated, onDeleted, allBook
               </TouchableOpacity>
             )}
             {status !== "blocked" && (
-              <TouchableOpacity style={[dm.actionBtn, { backgroundColor: "#FFF5F5", borderColor: "#FEE2E2" }]}
+              <TouchableOpacity style={[dm.actionBtn, { backgroundColor: "#FEF2F2", borderColor: "#FEE2E2" }]}
                 onPress={() => changeStatus("blocked")} disabled={updating}>
                 <Ionicons name="ban-outline" size={17} color="#DC2626" />
                 <Text style={[dm.actionTxt, { color: "#DC2626" }]}>Block user</Text>
@@ -583,7 +583,7 @@ function UserDetailModal({ user, visible, onClose, onUpdated, onDeleted, allBook
               userBookings.slice(0, 15).map((b: any) => {
                 const total  = Number(b.totalAmount ?? b.paidAmount ?? 0);
                 const bst    = b.status || "pending";
-                const bColor = bst === "confirmed" ? "#059669" : bst === "cancelled" ? "#DC2626" : GRAY4;
+                const bColor = bst === "confirmed" ? "#16A34A" : bst === "cancelled" ? "#DC2626" : GRAY4;
                 const slots  = Array.isArray(b.selectedSlots) && b.selectedSlots.length
                   ? b.selectedSlots[0] + (b.selectedSlots.length > 1 ? ` +${b.selectedSlots.length-1}` : "")
                   : b.slotTime || "—";
@@ -824,10 +824,10 @@ export default function AdminUsers() {
             <View style={s.statsStrip}>
               {[
                 { val: summary.total,             lbl: "Total",   color: WHITE     },
-                { val: summary.active,            lbl: "Active",  color: "#4ADE80" },
-                { val: summary.blocked,           lbl: "Blocked", color: "#F87171" },
+                { val: summary.active,            lbl: "Active",  color: "#22C55E" },
+                { val: summary.blocked,           lbl: "Blocked", color: "#EF4444" },
                 { val: summary.newThisMonth,      lbl: "New",     color: "#FBBF24" },
-                { val: fmt(summary.totalRevenue), lbl: "Revenue", color: "#A78BFA" },
+                { val: fmt(summary.totalRevenue), lbl: "Revenue", color: "#C4B5FD" },
               ].map((st, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <View style={s.stripDiv} />}
@@ -993,7 +993,7 @@ const s = StyleSheet.create({
   },
   stripItem: { flex: 1, alignItems: "center" },
   stripVal:  { fontSize: 14, fontWeight: "900" },
-  stripLbl:  { fontSize: 9, color: "#64748B", marginTop: 2, textAlign: "center" },
+  stripLbl:  { fontSize: 9, color: "#6B7280", marginTop: 2, textAlign: "center" },
   stripDiv:  { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.08)" },
 
   // Search
@@ -1085,7 +1085,7 @@ const dm = StyleSheet.create({
   bigAvatarTxt:{ fontSize: 24, fontWeight: "900", color: WHITE },
   profileName: { fontSize: 19, fontWeight: "900", color: DARK, textAlign: "center", marginBottom: 4 },
   profileSub:  { fontSize: 13, color: GRAY4, textAlign: "center", marginBottom: 2 },
-  sportPill:   { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#EEF2FF", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, alignSelf: "center", marginTop: 8 },
+  sportPill:   { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#EFF6FF", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, alignSelf: "center", marginTop: 8 },
   sportTxt:    { fontSize: 12, fontWeight: "600", color: "#6366F1" },
   joined:      { fontSize: 12, color: GRAY3, textAlign: "center", marginTop: 8 },
   sectionLbl:  { fontSize: 11, fontWeight: "800", color: GRAY5, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 },

@@ -29,10 +29,11 @@ type FeaturedSection = {
   title: string;
   subtitle?: string;
   icon: string;
-  venueType: "turf" | "gym";        // ✅ NEW — which venue type this section shows
+  venueType: "turf" | "gym" | "snooker";   // which venue type this section shows
   type: SectionType;
   turfIds: string[];                  // for turfs (when venueType === "turf")
   gymIds?: string[];                  // ✅ NEW — for gyms (when venueType === "gym")
+  snookerIds?: string[];              // 🎱 for snooker / pool clubs
   filter?: { sport?: string; location?: string };
   maxItems?: number;
   highlightIds?: string[];
@@ -90,8 +91,8 @@ function CityChips({ value, cities, onChange }: { value?: string[]; cities: City
 }
 
 const ICON_OPTS = [ "","🏏","⚽","🏓","🏸","🏀","🎾","🏐","🤼","🏑","🔥","⭐","🎁","🛡️","📅","🏆","🆕","💡","📍","🎯","📢","📞","🏊","✅", "☀️","🌙","🌧️","⛅","🔔","⚡","🔒","🔓","👀",];
-const COLOR_OPTS = ["#FFF7ED","#F0FDF4","#EFF6FF","#F5F3FF","#FEF9C3","#FFF1F2","#F0FDFA","#FAFAFA"];
-const ICON_BG_OPTS = ["#FB923C","#22C55E","#3B82F6","#8B5CF6","#EAB308","#EC4899","#0EA5A4","#374151"];
+const COLOR_OPTS = ["#FFFBEB","#F0FDF4","#EFF6FF","#EDE9FE","#FFFBEB","#FEF2F2","#F0FDFA","#F9FAFB"];
+const ICON_BG_OPTS = ["#F59E0B","#22C55E","#3B82F6","#7C3AED","#D97706","#EC4899","#0EA5A4","#374151"];
 const SPORT_OPTS = ["Football","Cricket","Badminton","Basketball","Tennis","Volleyball","Kabaddi","Hockey"];
 
 // ── SECTION EMPTY FORM ─────────────────────────────────────────────────────────
@@ -101,6 +102,7 @@ const EMPTY_SECTION = (): Omit<FeaturedSection,"id"> => ({
   type: "manual",
   turfIds: [],
   gymIds: [],                     // ✅ NEW
+  snookerIds: [],                 // 🎱
   filter: {}, 
   maxItems: 6,
   highlightIds: [],
@@ -110,7 +112,7 @@ const EMPTY_SECTION = (): Omit<FeaturedSection,"id"> => ({
 
 const EMPTY_CARD = (): Omit<HighlightCard,"id"> => ({
   title: "", sub: "", icon: "📅",
-  color: "#FFF7ED", iconBg: "#FB923C",
+  color: "#FFFBEB", iconBg: "#F59E0B",
   action: "explore", actionValue: "",
   active: true, order: 0,
   cityIds: ["all"],
@@ -126,6 +128,7 @@ const [sections,   setSections]   = useState<FeaturedSection[]>([]);
 const [highlights, setHighlights] = useState<HighlightCard[]>([]);
 const [turfs,      setTurfs]      = useState<Turf[]>([]);
 const [gyms,       setGyms]       = useState<Turf[]>([]);  // ✅ NEW
+const [snooker,    setSnooker]    = useState<Turf[]>([]);  // 🎱 snooker / pool clubs
 const [cities,     setCities]     = useState<City[]>([]);  // 🏙️
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -160,8 +163,9 @@ const fetchAll = async (isRefresh = false) => {
 
     // ✅ Split venues by venueType
     const allVenues = venueSnap.docs.map(d => ({ id: d.id, ...d.data() } as Turf & { venueType?: string }));
-    setTurfs(allVenues.filter(v => v.venueType !== "gym"));
+    setTurfs(allVenues.filter(v => v.venueType !== "gym" && v.venueType !== "snooker"));
     setGyms(allVenues.filter(v => v.venueType === "gym"));
+    setSnooker(allVenues.filter(v => v.venueType === "snooker"));
   } catch { Alert.alert("Error", "Could not load data."); }
   finally { setLoading(false); setRefreshing(false); }
 };
@@ -183,6 +187,7 @@ const fetchAll = async (isRefresh = false) => {
     type:     s.type,
     turfIds:  [...(s.turfIds || [])],
     gymIds:   [...(s.gymIds || [])],         // ✅ NEW
+    snookerIds: [...(s.snookerIds || [])],   // 🎱
     filter:   { ...s.filter },
     maxItems:     s.maxItems ?? 6,
     highlightIds: s.highlightIds ? [...s.highlightIds] : [],
@@ -199,7 +204,7 @@ const fetchAll = async (isRefresh = false) => {
   if (sectionForm.type === "manual" && getVenueIds().length === 0) {
     return Alert.alert(
       "Required", 
-      `Add at least one ${sectionForm.venueType === "gym" ? "gym" : "turf"} for manual sections.`
+      `Add at least one ${venueWord()} for manual sections.`
     );
   }
   
@@ -268,14 +273,41 @@ const fetchAll = async (isRefresh = false) => {
 
   // ── Turf order within a section ───────────────────────────────────────────
  // ✅ Use the right ID array based on venueType
-const getVenueIds = () => sectionForm.venueType === "gym" 
-  ? (sectionForm.gymIds || []) 
-  : sectionForm.turfIds;
+// One place that knows which list a section is working with.
+const venueWord = (plural = false) =>
+  sectionForm.venueType === "gym"     ? (plural ? "gyms"  : "gym")
+: sectionForm.venueType === "snooker" ? (plural ? "clubs" : "club")
+: (plural ? "turfs" : "turf");
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+// A "Turf" section may ALSO hold snooker/pool clubs, so a club card can sit
+// in between the turf cards in rows like "Top in trends". That is why the turf
+// pool includes clubs: pick them by hand and they appear exactly where you put
+// them. The separate "Clubs" section type is still there for a clubs-only row.
+const venuePool = () =>
+  sectionForm.venueType === "gym"     ? gyms
+: sectionForm.venueType === "snooker" ? snooker
+: [...turfs, ...snooker];
+
+// true when this id is a snooker/pool club, so rows can be labelled
+const isClubId = (id: string) => snooker.some(c => c.id === id);
+
+const getVenueIds = () =>
+  sectionForm.venueType === "gym"     ? (sectionForm.gymIds || [])
+: sectionForm.venueType === "snooker" ? (sectionForm.snookerIds || [])
+: sectionForm.turfIds;
+
+// Always open the picker with an empty search box — a leftover query from
+// last time made the list look half-empty.
+const openVenuePicker  = () => { setTurfSearch(""); setTurfPickModal(true); };
+const closeVenuePicker = () => { setTurfSearch(""); setTurfPickModal(false); };
 
 const setVenueIds = (ids: string[]) => {
-  setSectionForm(f => sectionForm.venueType === "gym"
-    ? { ...f, gymIds: ids }
-    : { ...f, turfIds: ids }
+  setSectionForm(f =>
+    sectionForm.venueType === "gym"     ? { ...f, gymIds: ids }
+  : sectionForm.venueType === "snooker" ? { ...f, snookerIds: ids }
+  : { ...f, turfIds: ids }
   );
 };
 
@@ -350,12 +382,6 @@ const addTurfToSection = (id: string) => {
 
   // ── Turf name lookup ───────────────────────────────────────────────────────
   const turfName = (id: string) => turfs.find(t => t.id === id)?.name || id.slice(0, 8) + "…";
-  const filteredTurfs = turfs.filter(t =>
-    !turfSearch.trim() ||
-    (t.name || "").toLowerCase().includes(turfSearch.toLowerCase()) ||
-    (t.sport || "").toLowerCase().includes(turfSearch.toLowerCase()) ||
-    (t.location || "").toLowerCase().includes(turfSearch.toLowerCase())
-  );
 
   if (loading) return (
     <SafeAreaView style={s.loadWrap}>
@@ -370,7 +396,7 @@ const addTurfToSection = (id: string) => {
       {/* ── Hero ── */}
 <View style={[s.hero, { paddingTop: insets.top + 14 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={s.heroTag}>Home Screen Control</Text>
         <Text style={s.heroTitle}>Featured Sections</Text>
@@ -402,7 +428,7 @@ const addTurfToSection = (id: string) => {
           {tab === "sections" ? "Long-press to drag & reorder" : "Long-press to drag & reorder"}
         </Text>
         <TouchableOpacity style={s.addBtn} onPress={tab === "sections" ? openCreateSection : openCreateCard}>
-          <Ionicons name="add" size={18} color="#fff" />
+          <Ionicons name="add" size={18} color="#FFFFFF" />
           <Text style={s.addBtnTxt}>{tab === "sections" ? "Add Section" : "Add Card"}</Text>
         </TouchableOpacity>
       </View>
@@ -450,7 +476,7 @@ const addTurfToSection = (id: string) => {
                             value={item.active}
                             onValueChange={() => toggleSection(item)}
                             trackColor={{ false: "#E5E7EB", true: ACCENT }}
-                            thumbColor="#fff"
+                            thumbColor="#FFFFFF"
                             style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
                           />
                         </View>
@@ -459,13 +485,18 @@ const addTurfToSection = (id: string) => {
   {/* ✅ NEW: Venue type badge */}
   <View style={[
     s.metaChip,
-    (item.venueType || "turf") === "gym" ? { backgroundColor: "#FAE8FF" } : { backgroundColor: "#DBEAFE" }
+    (item.venueType || "turf") === "gym"     ? { backgroundColor: "#EDE9FE" } :
+    (item.venueType || "turf") === "snooker" ? { backgroundColor: "#DCFCE7" } :
+                                               { backgroundColor: "#DBEAFE" }
   ]}>
     <Text style={[
       s.metaChipTxt,
-      { color: (item.venueType || "turf") === "gym" ? "#86198F" : "#0369A1" }
+      { color:
+          (item.venueType || "turf") === "gym"     ? "#BE185D" :
+          (item.venueType || "turf") === "snooker" ? "#15803D" : "#1D4ED8" }
     ]}>
-      {(item.venueType || "turf") === "gym" ? "🏋️ Gym" : "🏏 Turf"}
+      {(item.venueType || "turf") === "gym"     ? "🏋️ Gym" :
+       (item.venueType || "turf") === "snooker" ? "🎱 Club" : "🏏 Turf"}
     </Text>
   </View>
 
@@ -475,13 +506,13 @@ const addTurfToSection = (id: string) => {
 
                         
                       
-                            item.type === "offers" ? { backgroundColor: "#FFEDD5" } :
+                            item.type === "offers" ? { backgroundColor: "#FEF3C7" } :
                             item.type === "nearby" ? s.metaNearby :
                             item.type === "all"    ? s.metaAll    : {}
                           ]}>
                             <Text style={[s.metaChipTxt,
-                              item.type === "offers" ? { color: "#C2410C" } :
-                              item.type === "nearby" ? { color: "#0369A1" } :
+                              item.type === "offers" ? { color: "#B45309" } :
+                              item.type === "nearby" ? { color: "#1D4ED8" } :
                               item.type === "all"    ? { color: "#7C3AED" } : {}
                             ]}>
                               {item.type === "offers"   ? "🔥 Offers Today" :
@@ -499,11 +530,18 @@ const addTurfToSection = (id: string) => {
                           <View style={[s.metaChip, { backgroundColor: "#EFF6FF" }]}>
                             <Text style={[s.metaChipTxt, { color: "#1D4ED8" }]}>🏙️ {cityLabel(item.cityIds)}</Text>
                           </View>
-                          {item.type === "manual" && (
-                            <View style={s.metaChip}>
-                              <Text style={s.metaChipTxt}>{item.turfIds.length} turfs</Text>
-                            </View>
-                          )}
+                          {item.type === "manual" && (() => {
+                            const vt  = item.venueType || "turf";
+                            const ids = vt === "gym"     ? (item.gymIds || [])
+                                      : vt === "snooker" ? (item.snookerIds || [])
+                                      : (item.turfIds || []);
+                            const word = vt === "gym" ? "gyms" : vt === "snooker" ? "clubs" : "turfs";
+                            return (
+                              <View style={s.metaChip}>
+                                <Text style={s.metaChipTxt}>{ids.length} {word}</Text>
+                              </View>
+                            );
+                          })()}
                           {(item.type === "nearby" || item.type === "all" || item.type === "offers") && (
                             <View style={s.metaChip}>
                               <Text style={s.metaChipTxt}>Max {item.maxItems ?? 6}</Text>
@@ -527,7 +565,7 @@ const addTurfToSection = (id: string) => {
                         </View>
 
                         {/* Turf order preview for manual sections */}
-                        {item.type === "manual" && item.turfIds.length > 0 && (
+                        {item.type === "manual" && (item.venueType || "turf") === "turf" && item.turfIds.length > 0 && (
                           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                             <View style={{ flexDirection: "row", gap: 6 }}>
                               {item.turfIds.slice(0, 5).map((id, i) => {
@@ -640,7 +678,7 @@ const addTurfToSection = (id: string) => {
                             value={item.active}
                             onValueChange={() => toggleCard(item)}
                             trackColor={{ false: "#E5E7EB", true: ACCENT }}
-                            thumbColor="#fff"
+                            thumbColor="#FFFFFF"
                             style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
                           />
                         </View>
@@ -674,7 +712,11 @@ const addTurfToSection = (id: string) => {
         <View style={s.modalBackdrop}>
           <View style={s.modalSheet}>
             <View style={s.sheetHandle} />
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <View style={s.modalHeader}>
                 <Text style={s.modalTitle}>{editingSection ? "Edit Section" : "New Section"}</Text>
                 <TouchableOpacity style={s.closeBtn} onPress={() => setSectionModal(false)}>
@@ -686,8 +728,9 @@ const addTurfToSection = (id: string) => {
 <Text style={s.fieldLabel}>Venue Type</Text>
 <View style={s.typeRow}>
   {([
-    { key: "turf", label: "🏏 Turfs", desc: "Show turfs, courts, pools" },
-    { key: "gym",  label: "🏋️ Gyms",  desc: "Show gym listings" },
+    { key: "turf",    label: "🏏 Turfs", desc: "Show turfs, courts, pools" },
+    { key: "gym",     label: "🏋️ Gyms",  desc: "Show gym listings" },
+    { key: "snooker", label: "🎱 Clubs", desc: "Snooker / pool clubs" },
   ] as const).map(({ key, label }) => (
     <TouchableOpacity
       key={key}
@@ -695,8 +738,12 @@ const addTurfToSection = (id: string) => {
       onPress={() => setSectionForm(f => ({
         ...f,
         venueType: key,
-        // Reset incompatible types when switching to gym (no "sport" filter for gyms)
-        type: key === "gym" && f.type === "sport" ? "manual" : f.type,
+        // Gyms have no sport, and only turfs run offers — drop a type this
+        // venue can't do instead of saving a section that shows nothing.
+        type:
+          key === "gym" && f.type === "sport"    ? "manual"
+        : key !== "turf" && f.type === "offers"  ? "manual"
+        : f.type,
       }))}
     >
       <Text style={[s.typeTxt, sectionForm.venueType === key && s.typeTxtActive]}>
@@ -710,7 +757,9 @@ const addTurfToSection = (id: string) => {
   <Text style={s.typeDescTxt}>
     {sectionForm.venueType === "gym"
       ? "This section will show gym listings only."
-      : "This section will show turfs and courts (not gyms)."}
+      : sectionForm.venueType === "snooker"
+      ? "Snooker / pool clubs only. Horizontal gives the compact club card, Grid gives the big one."
+      : "Turfs and courts only (not gyms or clubs)."}
   </Text>
 </View>
 
@@ -748,7 +797,9 @@ const addTurfToSection = (id: string) => {
   { key: "highlights", label: "🎁 Top Picks", desc: "Show highlight cards" },
   { key: "offers",   label: "🔥 Offers Today", desc: "Turfs with a discount today" },
 ] as const)
-  .filter(({ key }) => !(sectionForm.venueType === "gym" && (key === "sport" || key === "offers")))  // ✅ Hide sport for gyms
+  // Gyms have no sport field; only turfs run offers.
+  .filter(({ key }) => !(sectionForm.venueType === "gym"  && key === "sport"))
+  .filter(({ key }) => !(sectionForm.venueType !== "turf" && key === "offers"))
   .map(({ key, label, desc }) => (
   <TouchableOpacity
     key={key}
@@ -829,28 +880,26 @@ const addTurfToSection = (id: string) => {
   <View>
     <View style={s.turfPickHeader}>
       <Text style={s.fieldLabel}>
-        {sectionForm.venueType === "gym" ? "Gyms" : "Turfs"} in this section ({getVenueIds().length})
+        {cap(venueWord(true))} in this section ({getVenueIds().length})
       </Text>
-      <TouchableOpacity style={s.pickMoreBtn} onPress={() => setTurfPickModal(true)}>
+      <TouchableOpacity style={s.pickMoreBtn} onPress={openVenuePicker}>
         <Ionicons name="add-circle-outline" size={16} color={ACCENT} />
-        <Text style={s.pickMoreTxt}>Add {sectionForm.venueType === "gym" ? "Gym" : "Turf"}</Text>
+        <Text style={s.pickMoreTxt}>Add {cap(venueWord())}</Text>
       </TouchableOpacity>
     </View>
     <Text style={s.hint}>Use ↑ ↓ arrows to set the order users see them.</Text>
 
     {getVenueIds().length === 0 ? (
-      <TouchableOpacity style={s.emptyTurfPick} onPress={() => setTurfPickModal(true)}>
+      <TouchableOpacity style={s.emptyTurfPick} onPress={openVenuePicker}>
         <Ionicons name="add-circle-outline" size={24} color={ACCENT} />
         <Text style={s.emptyTurfPickTxt}>
-          Tap to pick {sectionForm.venueType === "gym" ? "gyms" : "turfs"}
+          Tap to pick {venueWord(true)}
         </Text>
       </TouchableOpacity>
     ) : (
       getVenueIds().map((id, i) => {
         // ✅ Look up from gyms or turfs based on venueType
-        const venueObj = sectionForm.venueType === "gym"
-          ? gyms.find(g => g.id === id)
-          : turfs.find(t => t.id === id);
+        const venueObj = venuePool().find(v => v.id === id);
         const rating = venueObj?.rating ? `⭐ ${venueObj.rating}` : null;
         return (
           <View key={id} style={s.turfOrderRow}>
@@ -858,9 +907,14 @@ const addTurfToSection = (id: string) => {
               <Text style={s.turfOrderNumTxt}>{i + 1}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.turfOrderRowName} numberOfLines={1}>
-                {venueObj?.name || id.slice(0, 8) + "…"}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={s.turfOrderRowName} numberOfLines={1}>
+                  {venueObj?.name || id.slice(0, 8) + "…"}
+                </Text>
+                {isClubId(id) && (
+                  <View style={s.clubTag}><Text style={s.clubTagTxt}>🎱</Text></View>
+                )}
+              </View>
               {rating && <Text style={s.turfOrderRating}>{rating}</Text>}
             </View>
             <View style={s.turfOrderBtns}>
@@ -920,12 +974,12 @@ const addTurfToSection = (id: string) => {
                   <Text style={s.toggleSub}>{sectionForm.active ? "Visible to users." : "Hidden from users."}</Text>
                 </View>
                 <Switch value={sectionForm.active} onValueChange={v => setSectionForm(f => ({ ...f, active: v }))}
-                  trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#fff" />
+                  trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#FFFFFF" />
               </View>
 
               <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={saveSection} disabled={saving}>
-                {saving ? <ActivityIndicator color="#fff" /> : (
-                  <><Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                {saving ? <ActivityIndicator color="#FFFFFF" /> : (
+                  <><Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                   <Text style={s.saveBtnTxt}>{editingSection ? "Save Changes" : "Create Section"}</Text></>
                 )}
               </TouchableOpacity>
@@ -944,21 +998,26 @@ const addTurfToSection = (id: string) => {
           <View style={s.modalSheet}>
             <View style={s.sheetHandle} />
             <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Pick Turfs</Text>
-              <TouchableOpacity style={s.closeBtn} onPress={() => setTurfPickModal(false)}>
+              <Text style={s.modalTitle}>Pick {cap(venueWord(true))}</Text>
+              <TouchableOpacity style={s.closeBtn} onPress={closeVenuePicker}>
                 <Ionicons name="close" size={20} color="#374151" />
               </TouchableOpacity>
             </View>
            <TextInput 
   style={[s.input, { marginBottom: 10 }]} 
-  placeholder={`Search ${sectionForm.venueType === "gym" ? "gyms" : "turfs"}...`}
+  placeholder={`Search ${venueWord(true)}...`}
   placeholderTextColor="#9CA3AF"
   value={turfSearch} 
   onChangeText={setTurfSearch} 
 />
 <FlatList
+  // THE SEARCH BUG: without this, the first tap on a result after typing is
+  // swallowed by the keyboard dismissing — so nothing got added and it looked
+  // like search was broken. "handled" lets the row take the tap straight away.
+  keyboardShouldPersistTaps="handled"
+  keyboardDismissMode="on-drag"
   data={
-    (sectionForm.venueType === "gym" ? gyms : turfs).filter(t =>
+    venuePool().filter(t =>
       !turfSearch.trim() ||
       (t.name || "").toLowerCase().includes(turfSearch.toLowerCase()) ||
       (t.location || "").toLowerCase().includes(turfSearch.toLowerCase())
@@ -975,11 +1034,18 @@ const addTurfToSection = (id: string) => {
       onPress={() => already ? removeTurfFromSection(item.id) : addTurfToSection(item.id)}
     >
       <View style={{ flex: 1 }}>
-        <Text style={s.turfPickName}>{item.name || "Unnamed"}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={s.turfPickName} numberOfLines={1}>{item.name || "Unnamed"}</Text>
+          {item.venueType === "snooker" && (
+            <View style={s.clubTag}><Text style={s.clubTagTxt}>🎱 Club</Text></View>
+          )}
+        </View>
         <Text style={s.turfPickMeta}>
-          {sectionForm.venueType === "gym" 
-            ? `${item.location || "—"}${item.rating ? ` · ⭐ ${item.rating}` : ""}`
-            : `${item.sport} · ${item.cityName || item.location}${item.rating ? ` · ⭐ ${item.rating}` : " · No rating"}`
+          {item.venueType === "snooker"
+            ? `Snooker · Pool · ${item.location || "—"}${item.rating ? ` · ⭐ ${item.rating}` : ""}`
+            : sectionForm.venueType === "turf"
+            ? `${item.sport} · ${item.cityName || item.location}${item.rating ? ` · ⭐ ${item.rating}` : " · No rating"}`
+            : `${item.location || "—"}${item.rating ? ` · ⭐ ${item.rating}` : ""}`
           }
         </Text>
       </View>
@@ -988,7 +1054,7 @@ const addTurfToSection = (id: string) => {
   );
 }}
             />
-           <TouchableOpacity style={[s.saveBtn, { marginTop: 12 }]} onPress={() => setTurfPickModal(false)}>
+           <TouchableOpacity style={[s.saveBtn, { marginTop: 12 }]} onPress={closeVenuePicker}>
   <Text style={s.saveBtnTxt}>Done ({getVenueIds().length} selected)</Text>
 </TouchableOpacity>
             <View style={{ height: 24 }} />
@@ -1001,7 +1067,11 @@ const addTurfToSection = (id: string) => {
         <View style={s.modalBackdrop}>
           <View style={s.modalSheet}>
             <View style={s.sheetHandle} />
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <View style={s.modalHeader}>
                 <Text style={s.modalTitle}>{editingCard ? "Edit Card" : "New Highlight Card"}</Text>
                 <TouchableOpacity style={s.closeBtn} onPress={() => setHighlightModal(false)}>
@@ -1108,12 +1178,12 @@ const addTurfToSection = (id: string) => {
                   <Text style={s.toggleSub}>{cardForm.active ? "Visible to users." : "Hidden."}</Text>
                 </View>
                 <Switch value={cardForm.active} onValueChange={v => setCardForm(f => ({ ...f, active: v }))}
-                  trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#fff" />
+                  trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#FFFFFF" />
               </View>
 
               <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={saveCard} disabled={saving}>
-                {saving ? <ActivityIndicator color="#fff" /> : (
-                  <><Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                {saving ? <ActivityIndicator color="#FFFFFF" /> : (
+                  <><Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                   <Text style={s.saveBtnTxt}>{editingCard ? "Save Changes" : "Create Card"}</Text></>
                 )}
               </TouchableOpacity>
@@ -1130,17 +1200,17 @@ const addTurfToSection = (id: string) => {
 }
 
 const s = StyleSheet.create({
-  safe:    { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:    { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap:{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadText:{ marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
 
   hero: { backgroundColor: DARK, paddingHorizontal: 20,paddingBottom: 20, overflow: "hidden" },
   backBtn:  { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", alignItems: "center", marginBottom: 12 },
-  heroTag:  { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle:{ color: "#fff", fontSize: 26, fontWeight: "900", marginTop: 4 },
+  heroTag:  { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle:{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 4 },
   heroSub:  { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
 
-  tabRow:      { flexDirection: "row", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  tabRow:      { flexDirection: "row", backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
   tabBtn:      { flex: 1, paddingVertical: 12, alignItems: "center" },
   tabBtnActive:{ borderBottomWidth: 2, borderBottomColor: ACCENT },
   tabTxt:      { fontSize: 13, fontWeight: "600", color: "#9CA3AF" },
@@ -1150,9 +1220,9 @@ const s = StyleSheet.create({
   listHeader:    { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   listHeaderTxt: { fontSize: 12, color: "#9CA3AF", fontWeight: "600", flex: 1 },
   addBtn:        { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: DARK, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-  addBtnTxt:     { color: "#fff", fontSize: 13, fontWeight: "700" },
+  addBtnTxt:     { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
 
-  sectionCard: { backgroundColor: "#fff", borderRadius: 16, marginBottom: 12, flexDirection: "row", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2, padding: 14 },
+  sectionCard: { backgroundColor: "#FFFFFF", borderRadius: 16, marginBottom: 12, flexDirection: "row", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2, padding: 14 },
   dragHandle:  { width: 32, justifyContent: "center", alignItems: "center", marginRight: 8 },
 
   sectionCardTop: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
@@ -1171,11 +1241,11 @@ const s = StyleSheet.create({
   systemSectionPreview:    { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F9FAFB", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, marginTop: 8, borderWidth: 1, borderColor: "#F3F4F6" },
   systemSectionPreviewTxt: { fontSize: 11, color: "#6B7280", fontWeight: "500", flex: 1 },
 
-  typDescBox:  { flexDirection: "row", alignItems: "flex-start", gap: 6, backgroundColor: "#F0FDFA", borderRadius: 10, padding: 10, marginTop: 6, marginBottom: 4, borderWidth: 1, borderColor: "#99F6E4" },
+  typDescBox:  { flexDirection: "row", alignItems: "flex-start", gap: 6, backgroundColor: "#F0FDFA", borderRadius: 10, padding: 10, marginTop: 6, marginBottom: 4, borderWidth: 1, borderColor: "#CCFBF1" },
   typeDescTxt: { fontSize: 12, color: "#0F766E", fontWeight: "500", flex: 1, lineHeight: 18 },
 
-  turfOrderChip:  { backgroundColor: "#F0FDF4", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#86EFAC" },
-  turfOrderNum:   { fontSize: 10, fontWeight: "900", color: "#fff", backgroundColor: ACCENT, width: 16, height: 16, borderRadius: 8, textAlign: "center", lineHeight: 16 },
+  turfOrderChip:  { backgroundColor: "#F0FDF4", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#BBF7D0" },
+  turfOrderNum:   { fontSize: 10, fontWeight: "900", color: "#FFFFFF", backgroundColor: ACCENT, width: 16, height: 16, borderRadius: 8, textAlign: "center", lineHeight: 16 },
   turfOrderChipRating: { fontSize: 10, color: "#D97706", fontWeight: "700" },
   turfOrderName:  { fontSize: 11, fontWeight: "600", color: "#374151" },
 
@@ -1193,7 +1263,7 @@ const s = StyleSheet.create({
   emptySub:   { fontSize: 13, color: "#9CA3AF", textAlign: "center", marginTop: 6, lineHeight: 20, paddingHorizontal: 20 },
 
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  modalSheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "95%" },
+  modalSheet:    { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "95%" },
   sheetHandle:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 },
   modalHeader:   { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   modalTitle:    { fontSize: 20, fontWeight: "900", color: "#111827" },
@@ -1207,7 +1277,7 @@ const s = StyleSheet.create({
   typeBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   typeBtnActive: { backgroundColor: DARK, borderColor: DARK },
   typeTxt:       { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  typeTxtActive: { color: "#fff" },
+  typeTxtActive: { color: "#FFFFFF" },
 
   iconOpt:      { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#E5E7EB" },
   iconOptActive:{ borderColor: ACCENT, borderWidth: 2, backgroundColor: "#F0FDFA" },
@@ -1223,12 +1293,14 @@ const s = StyleSheet.create({
 
   turfOrderRow:    { flexDirection: "row", alignItems: "center", backgroundColor: "#F9FAFB", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6, borderWidth: 1, borderColor: "#E5E7EB", gap: 10 },
   turfOrderNumBadge:{ width: 24, height: 24, borderRadius: 12, backgroundColor: DARK, alignItems: "center", justifyContent: "center" },
-  turfOrderNumTxt:  { fontSize: 11, fontWeight: "900", color: "#fff" },
+  turfOrderNumTxt:  { fontSize: 11, fontWeight: "900", color: "#FFFFFF" },
   turfOrderRowName:  { fontSize: 13, fontWeight: "600", color: "#111827" },
   turfOrderRating:   { fontSize: 10, color: "#D97706", fontWeight: "700", marginTop: 1 },
   turfOrderBtns:    { flexDirection: "row", gap: 4 },
   orderBtn:         { width: 28, height: 28, borderRadius: 8, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
 
+  clubTag:          { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0", borderWidth: 1, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
+  clubTagTxt:       { fontSize: 9, fontWeight: "800", color: "#15803D" },
   turfPickRow:      { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F3F4F6", gap: 10 },
   turfPickRowAdded: { backgroundColor: "#F0FDFA" },
   turfPickName:     { fontSize: 14, fontWeight: "700", color: "#111827" },
@@ -1239,18 +1311,18 @@ const s = StyleSheet.create({
   cardPreviewSub:  { fontSize: 11, color: "#6B7280", marginTop: 3 },
   cardPreviewIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 14 },
 
-  offerRowBox:    { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFF7ED", borderWidth: 1, borderColor: "#FED7AA", borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 14 },
-  offerRowTitle:  { fontSize: 14, fontWeight: "800", color: "#9A3412" },
-  offerRowSub:    { fontSize: 11, color: "#C2410C", marginTop: 2, lineHeight: 16 },
-  offerRowBtn:    { backgroundColor: "#EA580C", paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10 },
-  offerRowBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  offerRowBox:    { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFBEB", borderWidth: 1, borderColor: "#FDE68A", borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 14 },
+  offerRowTitle:  { fontSize: 14, fontWeight: "800", color: "#B45309" },
+  offerRowSub:    { fontSize: 11, color: "#B45309", marginTop: 2, lineHeight: 16 },
+  offerRowBtn:    { backgroundColor: "#D97706", paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10 },
+  offerRowBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
 
   toggleRow:   { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#F9FAFB", borderRadius: 14, padding: 14, marginTop: 16, borderWidth: 1, borderColor: "#E5E7EB" },
   toggleLabel: { fontSize: 15, fontWeight: "700", color: "#111827" },
   toggleSub:   { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
 
   saveBtn:    { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: DARK, paddingVertical: 15, borderRadius: 16, marginTop: 20 },
-  saveBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   cancelBtn:  { backgroundColor: "#F3F4F6", paddingVertical: 15, borderRadius: 16, alignItems: "center", marginTop: 10 },
   cancelBtnTxt:{ color: "#374151", fontWeight: "700", fontSize: 15 },
 });

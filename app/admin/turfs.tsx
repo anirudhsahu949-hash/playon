@@ -491,7 +491,7 @@ const handleSaveEdit = async () => {
 
             {/* Venue type badge */}
 {item.venueType && item.venueType !== "turf" && (
-  <View style={[s.sportBadge, { backgroundColor: "#F5F3FF", marginTop: 4 }]}>
+  <View style={[s.sportBadge, { backgroundColor: "#EDE9FE", marginTop: 4 }]}>
     <Text style={[s.sportText, { color: "#6D28D9" }]}>
       {VENUE_TYPES.find(v => v.key === item.venueType)?.emoji ?? "🏟️"}{" "}
       {item.venueType}
@@ -598,10 +598,10 @@ const handleSaveEdit = async () => {
               </View>
               <View style={s.heroStats}>
                 {[
-                  { label: "Live",   value: turfs.filter((t) => t.active !== false).length, color: "#34D399" },
+                  { label: "Live",   value: turfs.filter((t) => t.active !== false).length, color: "#22C55E" },
                   { label: "Paused", value: turfs.filter((t) => t.active === false).length,  color: "#9CA3AF" },
                   { label: "No GPS", value: turfs.filter((t) => t.latitude == null).length,  color: "#FBBF24" },
-                  { label: "No city", value: turfs.filter((t) => !hasCity(t)).length,          color: "#F87171" },
+                  { label: "No city", value: turfs.filter((t) => !hasCity(t)).length,          color: "#EF4444" },
                 ].map((st) => (
                   <View key={st.label} style={s.heroStat}>
                     <Text style={[s.heroStatValue, { color: st.color }]}>{st.value}</Text>
@@ -632,7 +632,7 @@ const handleSaveEdit = async () => {
                 { key: "none", label: `No city (${turfs.filter((t) => !hasCity(t)).length})` },
               ].map((c) => (
                 <TouchableOpacity key={c.key} style={[s.cityFilterChip, cityFilter === c.key && s.cityFilterChipOn]} onPress={() => setCityFilter(c.key)}>
-                  <Text style={[s.cityFilterTxt, cityFilter === c.key && { color: "#fff" }]}>{c.label}</Text>
+                  <Text style={[s.cityFilterTxt, cityFilter === c.key && { color: "#FFFFFF" }]}>{c.label}</Text>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity style={s.cityFilterChip} onPress={() => router.push("/admin/cities" as any)}>
@@ -756,7 +756,7 @@ const handleSaveEdit = async () => {
           style={[s.modeChip, active && s.modeChipActive]}
           onPress={() => setForm((f) => ({ ...f, bookingMode: m.key }))}
         >
-          <Ionicons name={m.icon as any} size={14} color={active ? "#fff" : "#6B7280"} />
+          <Ionicons name={m.icon as any} size={14} color={active ? "#FFFFFF" : "#6B7280"} />
           <Text style={[s.modeChipText, active && s.modeChipTextActive]}>{m.label}</Text>
         </TouchableOpacity>
       );
@@ -784,7 +784,7 @@ const handleSaveEdit = async () => {
   )}
   {/* ══ Advance Pricing (weekday/weekend + time slots) ══════ */}
   <View style={{
-    backgroundColor: form.advancePricingEnabled ? "#F5F3FF" : "#F9FAFB",
+    backgroundColor: form.advancePricingEnabled ? "#EDE9FE" : "#F9FAFB",
     borderRadius: 14, borderWidth: 1.5,
     borderColor: form.advancePricingEnabled ? "#DDD6FE" : "#E5E7EB",
     padding: 14, marginTop: 16,
@@ -803,14 +803,14 @@ const handleSaveEdit = async () => {
         value={form.advancePricingEnabled}
         onValueChange={(v) => setForm((f) => ({ ...f, advancePricingEnabled: v }))}
         trackColor={{ false: "#E5E7EB", true: "#DDD6FE" }}
-        thumbColor={form.advancePricingEnabled ? "#7C3AED" : "#fff"}
+        thumbColor={form.advancePricingEnabled ? "#7C3AED" : "#FFFFFF"}
       />
     </View>
 
     {form.advancePricingEnabled ? (
       <>
         {/* Weekday / Weekend tabs */}
-        <View style={{ flexDirection: "row", backgroundColor: "#fff", borderRadius: 10, padding: 3, marginTop: 8, marginBottom: 12, borderWidth: 1, borderColor: "#DDD6FE" }}>
+        <View style={{ flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 10, padding: 3, marginTop: 8, marginBottom: 12, borderWidth: 1, borderColor: "#DDD6FE" }}>
           {(["weekday", "weekend"] as DayType[]).map((tab) => (
             <TouchableOpacity
               key={tab}
@@ -820,7 +820,7 @@ const handleSaveEdit = async () => {
                 backgroundColor: slabDayTab === tab ? "#7C3AED" : "transparent",
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: "800", color: slabDayTab === tab ? "#fff" : "#6B7280" }}>
+              <Text style={{ fontSize: 12, fontWeight: "800", color: slabDayTab === tab ? "#FFFFFF" : "#6B7280" }}>
                 {tab === "weekday" ? "Mon – Fri" : "Sat – Sun"}
               </Text>
             </TouchableOpacity>
@@ -831,7 +831,7 @@ const handleSaveEdit = async () => {
         {(slabDayTab === "weekday" ? form.priceSlabsWeekday : form.priceSlabsWeekend).map((slab, idx) => (
           <View key={idx} style={{
             flexDirection: "row", alignItems: "center", gap: 8,
-            backgroundColor: "#fff", borderRadius: 10, borderWidth: 1, borderColor: "#DDD6FE",
+            backgroundColor: "#FFFFFF", borderRadius: 10, borderWidth: 1, borderColor: "#DDD6FE",
             padding: 10, marginBottom: 8,
           }}>
             <View style={{ flex: 1 }}>
@@ -870,7 +870,7 @@ const handleSaveEdit = async () => {
 
         <TouchableOpacity
           onPress={() => addSlab(slabDayTab)}
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#DDD6FE", borderStyle: "dashed", borderRadius: 10, paddingVertical: 10, marginBottom: 4 }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DDD6FE", borderStyle: "dashed", borderRadius: 10, paddingVertical: 10, marginBottom: 4 }}
         >
           <Ionicons name="add" size={16} color="#7C3AED" />
           <Text style={{ fontSize: 12, fontWeight: "700", color: "#7C3AED" }}>Add Time Slot</Text>
@@ -951,7 +951,7 @@ const handleSaveEdit = async () => {
       onPress={() => setShowMap(true)}
       activeOpacity={0.85}
     >
-      <Ionicons name="map-outline" size={18} color="#fff" />
+      <Ionicons name="map-outline" size={18} color="#FFFFFF" />
       <Text style={s.mapPickerBtnText}>Open Map & Drop Pin</Text>
       {form.latitude ? (
         <View style={s.coordsPill}>
@@ -1087,7 +1087,7 @@ const handleSaveEdit = async () => {
 }
 
 const s = StyleSheet.create({
-  safe:     { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:     { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadText: { marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
   list:     { paddingBottom: 100 },
@@ -1096,7 +1096,7 @@ const s = StyleSheet.create({
   heroGlow1: { position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(14,165,164,0.14)" },
   heroGlow2: { position: "absolute", bottom: -60, left: -40, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(96,165,250,0.10)" },
   heroTop:   { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  heroTag:   { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTag:   { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
   heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 },
   heroSub:   { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
   countBadge:  { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 14, padding: 12, alignItems: "center", minWidth: 60 },
@@ -1124,7 +1124,7 @@ const s = StyleSheet.create({
   activePillText: { fontSize: 11, fontWeight: "800" },
   coordsBadge:        { position: "absolute", bottom: 10, left: 10, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   coordsBadgeOk:      { backgroundColor: "#DCFCE7" },
-  coordsBadgeMissing: { backgroundColor: "#FEF9C3" },
+  coordsBadgeMissing: { backgroundColor: "#FFFBEB" },
   coordsBadgeText:    { fontSize: 10, fontWeight: "800" },
   coordsText:         { fontSize: 10, color: "#9CA3AF", marginTop: 2 },
 
@@ -1134,7 +1134,7 @@ const s = StyleSheet.create({
   metaRow:     { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   metaText:    { fontSize: 12, color: "#6B7280", fontWeight: "500" },
   sportBadge:  { backgroundColor: "#EFF6FF", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
-  sportText:   { fontSize: 11, color: "#1E40AF", fontWeight: "800" },
+  sportText:   { fontSize: 11, color: "#1D4ED8", fontWeight: "800" },
 
   priceRow:       { flexDirection: "row", gap: 8, marginBottom: 10 },
   priceChip:      { flex: 1, backgroundColor: "#F9FAFB", borderRadius: 10, paddingVertical: 8, alignItems: "center", borderWidth: 1, borderColor: "#F3F4F6" },
@@ -1150,7 +1150,7 @@ const s = StyleSheet.create({
   editBtnText:    { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   toggleBtn:      { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
   toggleBtnPause: { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
-  toggleBtnLive:  { backgroundColor: "#F0FDFA", borderColor: "#99F6E4" },
+  toggleBtnLive:  { backgroundColor: "#F0FDFA", borderColor: "#CCFBF1" },
   toggleBtnText:  { fontSize: 13, fontWeight: "700" },
   deleteBtn:      { width: 40, height: 40, borderRadius: 12, backgroundColor: "#FEF2F2", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#FECACA" },
 
@@ -1189,13 +1189,13 @@ const s = StyleSheet.create({
   coordsSection:       { backgroundColor: "#F0FDF4", borderRadius: 14, padding: 14, marginTop: 16, borderWidth: 1, borderColor: "#BBF7D0" },
   coordsSectionHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   coordsSectionTitle:  { fontSize: 14, fontWeight: "800", color: "#15803D" },
-  coordsSectionSub:    { fontSize: 12, color: "#166534", lineHeight: 18, marginBottom: 12 },
+  coordsSectionSub:    { fontSize: 12, color: "#15803D", lineHeight: 18, marginBottom: 12 },
 
   // ✅ Primary map picker button — big, teal, prominent
   mapPickerBtn:     { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ACCENT, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, marginBottom: 10 },
-  mapPickerBtnText: { color: "#fff", fontWeight: "800", fontSize: 14, flex: 1 },
+  mapPickerBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14, flex: 1 },
   coordsPill:       { backgroundColor: "rgba(255,255,255,0.25)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  coordsPillText:   { fontSize: 10, color: "#fff", fontWeight: "700" },
+  coordsPillText:   { fontSize: 10, color: "#FFFFFF", fontWeight: "700" },
 
   // Secondary auto-geocode button — outline style
   geocodeBtn:     { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1.5, borderColor: ACCENT, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 10, marginBottom: 10 },
@@ -1204,20 +1204,20 @@ const s = StyleSheet.create({
   latLngRow: { flexDirection: "row" },
 
   // new rating
-  ratingBadge:     { alignSelf: "flex-start", backgroundColor: "#111111", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, marginTop: 4 },
-ratingBadgeText: { fontSize: 11, fontWeight: "800", color: "#FACC15" },
+  ratingBadge:     { alignSelf: "flex-start", backgroundColor: "#111827", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, marginTop: 4 },
+ratingBadgeText: { fontSize: 11, fontWeight: "800", color: "#FBBF24" },
 venueChip:          { alignItems: "center", paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: "#F3F4F6", borderWidth: 1.5, borderColor: "#E5E7EB", minWidth: 80 },
 venueChipActive:    { backgroundColor: DARK, borderColor: DARK },
 venueChipEmoji:     { fontSize: 18, textAlign: "center" },
 venueChipLabel:     { fontSize: 10, fontWeight: "700", color: "#6B7280", marginTop: 4, textAlign: "center" },
-venueChipLabelActive:{ color: "#fff" },
-venuePreview:       { backgroundColor: "#F0FDF4", borderRadius: 8, padding: 8, marginTop: 6, borderWidth: 1, borderColor: "#86EFAC" },
+venueChipLabelActive:{ color: "#FFFFFF" },
+venuePreview:       { backgroundColor: "#F0FDF4", borderRadius: 8, padding: 8, marginTop: 6, borderWidth: 1, borderColor: "#BBF7D0" },
 venuePreviewText:   { fontSize: 12, color: "#15803D", fontWeight: "700" },
   // booking mode
   modeChip:           { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 11, borderRadius: 12, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   modeChipActive:     { backgroundColor: DARK, borderColor: DARK },
   modeChipText:       { fontSize: 12, fontWeight: "700", color: "#6B7280" },
-  modeChipTextActive: { color: "#fff" },
+  modeChipTextActive: { color: "#FFFFFF" },
   modeHint:           { fontSize: 11, color: "#6B7280", fontWeight: "600", marginTop: 6 },
   // city
   cityBadge:          { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginTop: 5 },
@@ -1225,7 +1225,7 @@ venuePreviewText:   { fontSize: 12, color: "#15803D", fontWeight: "700" },
   cityBadgeMissing:   { backgroundColor: "#FEF2F2" },
   cityBadgeText:      { fontSize: 11, fontWeight: "800" },
   cityFilterRow:      { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-  cityFilterChip:     { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB" },
+  cityFilterChip:     { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB" },
   cityFilterChipOn:   { backgroundColor: DARK, borderColor: DARK },
   cityFilterTxt:      { fontSize: 12, fontWeight: "700", color: "#374151" },
 });

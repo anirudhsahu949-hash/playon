@@ -21,12 +21,16 @@ const BORDER = "#E5E7EB";    // top border
 function LeagueTabButton() {
   const router = useRouter();
   return (
+    // collapsable={false}: the press fade ends while the league screen is
+    // sliding in. Without it Android moves this button's children to another
+    // parent mid-animation and the new architecture crashes (addViewAt).
     <TouchableOpacity
+      collapsable={false}
       style={ctr.wrap}
       activeOpacity={0.85}
       onPress={() => router.push("/(playon-pro)")}
     >
-      <View style={ctr.circle}>
+      <View collapsable={false} style={ctr.circle}>
         <Ionicons name="trophy" size={22} color="#fff" />
       </View>
       <Text style={ctr.label}>Leagues</Text>
@@ -186,14 +190,18 @@ export default function UserTabLayout() {
 
       {/* ── Leagues (center action — navigates to the league world) ───────── */}
 <Tabs.Screen
-  name="leagues"          // ← यहाँ "league" की जगह "leagues"
-  options={{
-    href: null,
-    headerShown: false,
-    tabBarStyle: { display: "none" },
-    tabBarItemStyle: { display: "none" },
-  }}
-/>
+        name="leagues"
+        options={{
+          title: "leagues",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "calendar" : "trophy-outline"}
+              size={24}
+              color={color}
+            />
+          ),
+        }}
+      />
 
 <Tabs.Screen
   name="ai"
@@ -217,7 +225,19 @@ export default function UserTabLayout() {
   }}
 />
 
-<Tabs.Screen name="refer-earn-user" options={{ href: null }} />
+{/* href: null only takes it out of the bar's list — it does NOT take the
+    bar off the screen. Every other pushed screen here carries the two
+    display:"none" lines as well; this one was missing them, so the bar sat
+    over the bottom of Refer & Earn. */}
+<Tabs.Screen
+  name="refer-earn-user"
+  options={{
+    href: null,
+    headerShown: false,
+    tabBarStyle: { display: "none" },
+    tabBarItemStyle: { display: "none" },
+  }}
+/>
 
       {/* ── My Bookings ──────────────────────────────────────────────────── */}
       <Tabs.Screen

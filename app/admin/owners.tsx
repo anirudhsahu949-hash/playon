@@ -72,7 +72,7 @@ const EMPTY_FORM = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function avatarColor(name: string) {
-  const colors = ["#0F766E", "#0369A1", "#7C3AED", "#B45309", "#BE185D", "#15803D"];
+  const colors = ["#0F766E", "#1D4ED8", "#7C3AED", "#B45309", "#BE185D", "#15803D"];
   let h = 0; for (const c of name) h += c.charCodeAt(0);
   return colors[h % colors.length];
 }
@@ -557,10 +557,10 @@ export default function AdminOwners() {
               <View style={s.heroStats}>
                 {[
                   { label: "Total",      value: owners.length,                                                            color: "#60A5FA" },
-                  { label: "Active",     value: owners.filter((o) => o.status === "active").length,                      color: "#34D399" },
+                  { label: "Active",     value: owners.filter((o) => o.status === "active").length,                      color: "#22C55E" },
                   { label: "Disabled",   value: owners.filter((o) => o.status === "blocked" || o.status === "inactive").length, color: "#9CA3AF" },
                   { label: "No Bank",    value: owners.filter((o) => !o.banking?.accountNo).length,                      color: "#FBBF24" },
-                  { label: "Unverified", value: owners.filter((o) => o.banking?.accountNo && !o.banking?.verified).length, color: "#F87171" },
+                  { label: "Unverified", value: owners.filter((o) => o.banking?.accountNo && !o.banking?.verified).length, color: "#EF4444" },
                 ].map((st) => (
                   <View key={st.label} style={s.heroStat}>
                     <Text style={[s.heroStatValue, { color: st.color }]}>{st.value}</Text>
@@ -1085,7 +1085,7 @@ export default function AdminOwners() {
 }
 
 const s = StyleSheet.create({
-  safe:     { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:     { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadText: { marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
   list:     { paddingBottom: 100 },
@@ -1128,16 +1128,16 @@ const s = StyleSheet.create({
   chipRow:     { flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap" },
   infoChip:    { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#F9FAFB", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: "#F3F4F6" },
   chipText:    { fontSize: 11, color: "#374151", fontWeight: "600" },
-  bankVerified:  { backgroundColor: "#DCFCE7", borderColor: "#86EFAC" },
-  bankUnverified:{ backgroundColor: "#FEF9C3", borderColor: "#FDE68A" },
+  bankVerified:  { backgroundColor: "#DCFCE7", borderColor: "#BBF7D0" },
+  bankUnverified:{ backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
   bankMissing:   { backgroundColor: "#F9FAFB", borderColor: "#E5E7EB" },
 
   turfSection:    { marginTop: 10, backgroundColor: "#F9FAFB", borderRadius: 10, padding: 10, borderWidth: 1, borderColor: "#F3F4F6" },
   turfHeaderRow:  { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 6 },
   turfHeaderText: { fontSize: 11, fontWeight: "700", color: "#6B7280" },
   turfChipsRow:   { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  turfChip:       { backgroundColor: "#E0F2FE", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  turfChipText:   { fontSize: 11, fontWeight: "700", color: "#0369A1" },
+  turfChip:       { backgroundColor: "#EFF6FF", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  turfChipText:   { fontSize: 11, fontWeight: "700", color: "#1D4ED8" },
 
   cardActions:      { flexDirection: "row", gap: 8, marginTop: 12 },
   actionBtn:        { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
@@ -1174,7 +1174,7 @@ const s = StyleSheet.create({
   toggleSub:    { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
 
   // ✅ Banking section in modal
-  bankSection:        { backgroundColor: "#F0FDFA", borderRadius: 14, padding: 14, marginTop: 20, borderWidth: 1, borderColor: "#99F6E4" },
+  bankSection:        { backgroundColor: "#F0FDFA", borderRadius: 14, padding: 14, marginTop: 20, borderWidth: 1, borderColor: "#CCFBF1" },
   bankSectionHeader:  { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   bankSectionTitle:   { fontSize: 14, fontWeight: "800", color: "#0F766E", flex: 1 },
   bankSectionOpt:     { fontSize: 11, color: "#9CA3AF", fontWeight: "600" },
@@ -1203,7 +1203,7 @@ const s = StyleSheet.create({
   bankDetailTitle:      { fontSize: 14, fontWeight: "800", color: "#111827" },
   bankVerifiedPill:     { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bankVerifiedOn:       { backgroundColor: "#DCFCE7" },
-  bankVerifiedOff:      { backgroundColor: "#FEF9C3" },
+  bankVerifiedOff:      { backgroundColor: "#FFFBEB" },
   bankVerifiedText:     { fontSize: 10, fontWeight: "800" },
   bankMissingPill:      { backgroundColor: "#F3F4F6", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bankMissingText:      { fontSize: 10, fontWeight: "700", color: "#9CA3AF" },
@@ -1214,12 +1214,12 @@ const s = StyleSheet.create({
   bankDetailValue:  { fontSize: 13, color: "#111827", fontWeight: "700" },
 
   bankVerifyBtn:     { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 10, marginTop: 12, borderWidth: 1.5 },
-  bankVerifyBtnOn:   { backgroundColor: "#F0FDF4", borderColor: "#86EFAC" },
+  bankVerifyBtnOn:   { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" },
   bankVerifyBtnOff:  { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
   bankVerifyBtnText: { fontSize: 13, fontWeight: "700" },
 
   bankMissingBox:     { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: "#FFFBEB", borderRadius: 10, padding: 12 },
-  bankMissingBoxText: { fontSize: 12, color: "#92400E", fontWeight: "600", flex: 1, lineHeight: 18 },
+  bankMissingBoxText: { fontSize: 12, color: "#B45309", fontWeight: "600", flex: 1, lineHeight: 18 },
 
   detailTurfSection: { backgroundColor: "#F9FAFB", borderRadius: 14, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: "#E5E7EB", marginTop: 4 },
   detailTurfHeader:  { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 },

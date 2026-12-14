@@ -11,12 +11,12 @@ import { Ionicons } from "@expo/vector-icons";
 import AdminNavBar from "./adminavabar";
 
 // ─── Tokens ───────────────────────────────────────────────────────────────────
-const DARK     = "#0B1220";
+const DARK     = "#0A0F1E";
 const WHITE    = "#FFFFFF";
-const GREEN    = "#4DB408";
-const GREEN_LT = "#EBF9E0";
+const GREEN    = "#16A34A";
+const GREEN_LT = "#F0FDF4";
 const PURPLE   = "#7C3AED";
-const BODY_BG  = "#F5F6FA";
+const BODY_BG  = "#F4F6FA";
 const GRAY1    = "#F3F4F6";
 const GRAY2    = "#E5E7EB";
 const GRAY3    = "#9CA3AF";
@@ -497,9 +497,9 @@ export default function AdminSettlementScreen() {
         <View style={s.metricsStrip}>
           {[
             { label: "Online\nCollected",  value: fmtShort(grand.onlineCollected),  color: "#60A5FA" },
-            { label: "Your\nCommission",   value: fmtShort(grand.adminCommission),  color: "#C084FC" },
-            { label: "Razorpay\nFee",      value: fmtShort(grand.razorpayFee),      color: "#F87171" },
-            { label: "Net to\nYou",        value: fmtShort(grand.netAdminEarning),  color: "#4ADE80" },
+            { label: "Your\nCommission",   value: fmtShort(grand.adminCommission),  color: "#C4B5FD" },
+            { label: "Razorpay\nFee",      value: fmtShort(grand.razorpayFee),      color: "#EF4444" },
+            { label: "Net to\nYou",        value: fmtShort(grand.netAdminEarning),  color: "#22C55E" },
             { label: "Pay\nOwners",        value: fmtShort(grand.ownerPayable),     color: "#FDE68A" },
           ].map((m, i) => (
             <View key={i} style={[s.metricItem, i > 0 && s.metricBorder]}>
@@ -612,7 +612,7 @@ export default function AdminSettlementScreen() {
         </View>
 
         {/* ── How it works ── */}
-        <View style={[s.card, { backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }]}>
+        <View style={[s.card, { backgroundColor: "#EDE9FE", borderColor: "#DDD6FE" }]}>
           <Text style={[s.cardTitle, { color: PURPLE }]}>How Commission Works</Text>
           <Text style={s.formulaTxt}>
             {"1. Customer pays online → goes to YOUR Razorpay account\n"}
@@ -850,7 +850,7 @@ const s = StyleSheet.create({
   metricItem:   { flex: 1, alignItems: "center", paddingVertical: 8 },
   metricBorder: { borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.08)" },
   metricVal:    { fontSize: 13, fontWeight: "900" },
-  metricLbl:    { fontSize: 8, color: "#64748B", marginTop: 3, textAlign: "center", fontWeight: "600" },
+  metricLbl:    { fontSize: 8, color: "#6B7280", marginTop: 3, textAlign: "center", fontWeight: "600" },
 
   card: {
     backgroundColor: WHITE, marginHorizontal: 16, marginTop: 16,

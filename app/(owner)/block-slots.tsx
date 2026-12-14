@@ -26,6 +26,7 @@ import {
   collection, getDocs, query, where, addDoc, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch,
 } from "firebase/firestore";
 import { waNumber, buildBookingMessage, openWhatsApp } from "../../utils/whatsapp";
+import { hSwipeGuard } from "../../utils/ownerSwipe";
 import {
   Customer, listCustomers, saveCustomer, recordCustomerBooking, findCustomer, searchCustomers,
   customerMeta, onCustomerPicked,
@@ -127,7 +128,15 @@ function buildTimeRange(start: number, end: number): string[] {
 }
 function mergeSlotDisplay(slots: string[]) {
   if (!slots || slots.length === 0) return "";
-  return `${slots[0].split(" - ")[0]} - ${slots[slots.length - 1].split(" - ")[1]}`;
+  const runs: string[] = [];
+  let [from, to] = slots[0].split(" - ");
+  for (let i = 1; i < slots.length; i++) {
+    const [s, e] = slots[i].split(" - ");
+    if (s === to) to = e;
+    else { runs.push(`${from} - ${to}`); from = s; to = e; }
+  }
+  runs.push(`${from} - ${to}`);
+  return runs.join(", ");
 }
 const isToday = (d: Date) => d.toDateString() === new Date().toDateString();
 const currentDecimal = () => { const n = new Date(); return n.getHours() + n.getMinutes() / 60; };
@@ -252,9 +261,14 @@ export default function BlockSlots() {
     }
   }, []);
 
-  // iPhone swipe-back would leave the whole route — only allow it on the main screen
+  // iPhone swipe-back would leave the whole route — only allow it on the main screen.
+  // The nav bar belongs to the main screen too: the offline-booking form and the
+  // recurring wizard are full screens with a back button of their own.
   useEffect(() => {
-    (navigation as any).setOptions?.({ gestureEnabled: screen === "main" && !actionOpen });
+    (navigation as any).setOptions?.({
+      gestureEnabled: screen === "main" && !actionOpen,
+      tabBarStyle: screen === "main" ? undefined : { display: "none" },
+    });
   }, [navigation, screen, actionOpen]);
 
   // Android back: step back inside this screen.
@@ -405,32 +419,46 @@ export default function BlockSlots() {
       return [...selectedQuickSlots].sort((a, b) => b.endValue - a.endValue)[0].endValue;
     return bookMode === "flexible" ? flexEnd : null;
   }, [bookMode, selectedQuickSlots, flexEnd]);
-  const selectedSlots = useMemo(() =>
-    selectedStart === null || selectedEnd === null || selectedEnd <= selectedStart ? [] : buildTimeRange(selectedStart, selectedEnd),
-  [selectedStart, selectedEnd]);
-  const durationMinutes = selectedStart === null || selectedEnd === null || selectedEnd <= selectedStart ? 0 : Math.round((selectedEnd - selectedStart) * 60);
+  /** Quick mode saves exactly the tiles the owner tapped — they need not be next to each other. */
+  const selectedSlots = useMemo(() => {
+    if (bookMode === "quick")
+      return [...selectedQuickSlots].sort((a, b) => a.startValue - b.startValue).map(s => s.time);
+    return selectedStart === null || selectedEnd === null || selectedEnd <= selectedStart ? [] : buildTimeRange(selectedStart, selectedEnd);
+  }, [bookMode, selectedQuickSlots, selectedStart, selectedEnd]);
+
+  /** True when the picked tiles sit back to back, so one start→end range describes them. */
+  const quickContiguous = useMemo(() => {
+    if (selectedQuickSlots.length < 2) return true;
+    const sorted = [...selectedQuickSlots].sort((a, b) => a.startValue - b.startValue);
+    return sorted.every((s, i) => i === 0 || s.startValue === sorted[i - 1].endValue);
+  }, [selectedQuickSlots]);
+  const durationMinutes = bookMode === "quick"
+    ? Math.round(selectedQuickSlots.reduce((n, s) => n + (s.endValue - s.startValue), 0) * 60)
+    : selectedStart === null || selectedEnd === null || selectedEnd <= selectedStart ? 0 : Math.round((selectedEnd - selectedStart) * 60);
   const durationLabel = (() => {
     const h = Math.floor(durationMinutes / 60), m = durationMinutes % 60;
     return !h ? `${m}m` : !m ? `${h}h` : `${h}h ${m}m`;
   })();
-  const hasValidSelection = selectedStart !== null && selectedEnd !== null && selectedEnd > selectedStart &&
-    selectedEnd <= closingTime && !isPast(selectedStart) && !isRangeUnavailable(selectedStart, selectedEnd);
-  const timeLabel = hasValidSelection ? `${clockShort(selectedStart!)} → ${clockShort(selectedEnd!)}` : "";
+  const hasValidSelection = bookMode === "quick"
+    // every tapped tile was free when tapped, so only time limits matter here
+    ? selectedQuickSlots.length > 0 &&
+      !selectedQuickSlots.some(s => isPast(s.startValue)) &&
+      selectedQuickSlots.every(s => s.endValue <= closingTime)
+    : selectedStart !== null && selectedEnd !== null && selectedEnd > selectedStart &&
+      selectedEnd <= closingTime && !isPast(selectedStart) && !isRangeUnavailable(selectedStart, selectedEnd);
+  const timeLabel = !hasValidSelection ? ""
+    : bookMode === "quick" && !quickContiguous
+      ? `${selectedQuickSlots.length} slots`
+      : `${clockShort(selectedStart!)} → ${clockShort(selectedEnd!)}`;
 
   // ─── Selection handlers ────────────────────────────────────────────────────
+  /** Tap to add, tap again to remove. Slots need not be next to each other. */
   function handleQuickPress(slot: QuickSlot) {
     const exists = selectedQuickSlots.some(s => s.time === slot.time);
     if (exists) { setSelectedQuickSlots(selectedQuickSlots.filter(s => s.time !== slot.time)); return; }
-    if (selectedQuickSlots.length === 0) { setSelectedQuickSlots([slot]); return; }
-    const sorted = [...selectedQuickSlots].sort((a, b) => a.startValue - b.startValue);
-    const first = sorted[0], last = sorted[sorted.length - 1];
-    if (slot.endValue === first.startValue || slot.startValue === last.endValue) {
-      if (selectedQuickSlots.length >= MAX_BLOCK_SLOTS) return Alert.alert("Limit reached", `You can select up to ${MAX_BLOCK_SLOTS} slots in a row.`);
-      setSelectedQuickSlots([...selectedQuickSlots, slot]);
-    } else {
-      // Not next to the current selection: start a new selection from this slot
-      setSelectedQuickSlots([slot]);
-    }
+    if (selectedQuickSlots.length >= MAX_BLOCK_SLOTS)
+      return Alert.alert("Limit reached", `You can select up to ${MAX_BLOCK_SLOTS} slots at a time.`);
+    setSelectedQuickSlots([...selectedQuickSlots, slot]);
   }
   function handleSelectFrom(chip: TimeChip) {
     if (chip.status !== "available") return;
@@ -1221,9 +1249,6 @@ export default function BlockSlots() {
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + 10 }]}>
         <View style={s.headerRow}>
-          <TouchableOpacity style={s.backBtn} onPress={() => router.back()} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={20} color="#fff" />
-          </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={s.hKicker}>SLOT PANEL</Text>
             <Text style={s.hTitle}>Block Slots</Text>
@@ -1231,16 +1256,6 @@ export default function BlockSlots() {
           <TouchableOpacity style={s.hIconBtn} onPress={() => router.push("/(owner)/customers" as any)} activeOpacity={0.85} accessibilityLabel="Saved customers">
             <Ionicons name="people-outline" size={18} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity style={s.scheduleBtn} onPress={() => router.push("/(owner)/schedule" as any)} activeOpacity={0.85}>
-            <Ionicons name="list" size={15} color="#fff" />
-            <Text style={s.scheduleTxt}>Schedule</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={s.statRow}>
-          <Stat n={counts.free} label="free" color="#4ADE80" />
-          <Stat n={counts.app} label="app" color="#93C5FD" />
-          <Stat n={counts.offline} label="offline" color="#A5B4FC" />
-          <Stat n={counts.blocked} label="blocked" color="#FDBA74" />
         </View>
       </View>
 
@@ -1250,7 +1265,7 @@ export default function BlockSlots() {
 
         {/* Turf + date */}
         <View style={s.card}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {turfs.map(t => {
               const on = selectedTurf?.id === t.id;
               return (
@@ -1276,7 +1291,7 @@ export default function BlockSlots() {
               <Text style={s.calBtnTxt}>Pick date</Text>
             </TouchableOpacity>
           </View>
-          <FlatList horizontal showsHorizontalScrollIndicator={false} data={stripDays} keyExtractor={d => d.toDateString()}
+          <FlatList horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} data={stripDays} keyExtractor={d => d.toDateString()}
             style={{ marginTop: 10 }} contentContainerStyle={{ gap: 6 }}
             renderItem={({ item }) => {
               const on = sameDay(selectedDate, item);
@@ -1407,14 +1422,14 @@ export default function BlockSlots() {
 
       {/* Bottom bar */}
       {hasValidSelection && (
-        <View style={[s.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[s.bottomBar, { paddingBottom: 12 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.barLabel}>SELECTED</Text>
             <Text style={s.barValue} numberOfLines={1}>{timeLabel} · {durationLabel}</Text>
           </View>
           <TouchableOpacity style={s.ghostBtn} onPress={clearSelection}><Text style={s.ghostTxt}>Clear</Text></TouchableOpacity>
-          <TouchableOpacity style={[s.primaryBtn, { paddingHorizontal: 16 }]} onPress={() => setActionOpen(true)} disabled={saving}>
-            <Text style={s.primaryTxt}>Choose action ›</Text>
+          <TouchableOpacity style={s.primaryBtn} onPress={() => setActionOpen(true)} disabled={saving}>
+            <Text style={s.primaryTxt}>Action ›</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -1594,7 +1609,7 @@ function CustomerAssist({ customers, name, phone, onPick, onBrowse, save, onTogg
     return (
       <View style={{ marginTop: 10 }}>
         <Text style={s.custLbl}>{recent.length ? "RECENT CUSTOMERS" : "SAVED CUSTOMERS"}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
+        <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
           {recent.map(c => (
             <TouchableOpacity key={c.id} style={s.custChip} onPress={() => onPick(c)} accessibilityLabel={`Use ${c.name}`}>
               <Ionicons name="person-circle-outline" size={16} color={ACCENT_DARK} />
@@ -1749,14 +1764,12 @@ const s = StyleSheet.create({
   loaderText: { marginTop: 12, color: MUTED, fontSize: 15, fontWeight: "600" },
 
   // header
-  header: { backgroundColor: BRAND, paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, gap: 10 },
+  header: { backgroundColor: BRAND, paddingHorizontal: 16, paddingBottom: 14, gap: 10 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   backBtn: { width: 44, height: 44, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   hKicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: ON_BRAND },
   hTitle: { fontSize: 20, fontWeight: "900", color: "#fff" },
   hSub: { fontSize: 12, fontWeight: "600", color: ON_BRAND, marginTop: 1 },
-  scheduleBtn: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
-  scheduleTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
   statRow: { flexDirection: "row", gap: 6 },
   stat: { flex: 1, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 4, backgroundColor: INK, borderRadius: 10, paddingVertical: 7 },
   statNum: { fontSize: 15, fontWeight: "900" },
@@ -1840,10 +1853,10 @@ const s = StyleSheet.create({
   formBar: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#E8ECF1" },
   barLabel: { fontSize: 10.5, letterSpacing: 0.8, fontWeight: "800", color: MUTED },
   barValue: { fontSize: 15, fontWeight: "900", color: INK, marginTop: 1 },
-  ghostBtn: { height: 46, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  ghostTxt: { fontSize: 14, fontWeight: "800", color: "#334155" },
-  primaryBtn: { height: 48, borderRadius: 13, backgroundColor: ACCENT_DARK, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
-  primaryTxt: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  ghostBtn: { height: 46, paddingHorizontal: 12, borderRadius: 13, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  ghostTxt: { fontSize: 13.5, fontWeight: "800", color: "#334155" },
+  primaryBtn: { height: 46, paddingHorizontal: 16, borderRadius: 13, backgroundColor: ACCENT_DARK, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  primaryTxt: { fontSize: 14, fontWeight: "800", color: "#fff" },
 
   // forms
   formBody: { padding: 14, gap: 10, paddingBottom: 24 },

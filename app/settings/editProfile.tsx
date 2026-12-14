@@ -10,15 +10,19 @@ import {
   Alert,
   Platform,
   KeyboardAvoidingView,
+  Image,
+  Modal,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useEffect, useRef, useState } from "react";
 import { auth, db } from "../../firebaseConfig";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { getIdToken, signOut } from "firebase/auth";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { pickPhotos, takePhoto, uploadPhoto } from "../../utils/cloudinary";
+import { signOutGoogle } from "../../utils/googleSignIn";
 
 // ─── Brand ────────────────────────────────────────────────────────────────────
 const BRAND = "#0B1220";
@@ -116,6 +120,13 @@ export default function EditProfile() {
   const [sport,    setSport]    = useState("");
   const [email,    setEmail]    = useState(""); // read-only — from Firebase Auth
 
+  // The photo a player sets here is the one their Profile header shows. Until
+  // now there was no way to set one at all — the avatar could only ever be
+  // initials — even though the rest of the app was already reading this field.
+  const [photo,      setPhoto]      = useState("");
+  const [photoBusy,  setPhotoBusy]  = useState(false);
+  const [photoSheet, setPhotoSheet] = useState(false);
+
   useEffect(() => { fetchUser(); }, []);
 
   const fetchUser = async () => {
@@ -133,6 +144,7 @@ export default function EditProfile() {
         setPhone(d.phone        || "");
         setLocation(d.location  || "");
         setSport(d.favoriteSport || "");
+        setPhoto(d.photo        || "");
       }
     } catch (e) {
       console.error(e);
@@ -142,14 +154,45 @@ export default function EditProfile() {
     }
   };
 
+  // Camera or gallery → Cloudinary → a URL in state. The same path the owner
+  // side uses, so both sides shrink and store photos identically. Nothing is
+  // written to the user's document until Save, so backing out changes nothing.
+  // A sheet of our own, not Alert.alert. Android's dialog takes three buttons
+  // at most and silently drops the rest, which is why a four-option chooser
+  // (camera / gallery / remove / cancel) behaved differently on each phone.
+  const getPhoto = async (from: "camera" | "gallery") => {
+    setPhotoSheet(false);
+
+    let uri: string | null = null;
+    try {
+      uri = from === "camera" ? await takePhoto() : (await pickPhotos(1))[0] ?? null;
+    } catch (e: any) {
+      return Alert.alert(
+        e?.message === "PERMISSION" ? "Permission needed" : "Could not open photos",
+        e?.message === "PERMISSION"
+          ? `PlayOn needs permission to use your ${from === "camera" ? "camera" : "photos"}. Open Settings \u2192 Apps \u2192 PlayOn \u2192 Permissions and allow it.`
+          : `Could not open the ${from === "camera" ? "camera" : "gallery"}.\n\n${String(e?.message || e)}`,
+      );
+    }
+    if (!uri) return;   // cancelled
+
+    setPhotoBusy(true);
+    try {
+      const url = await uploadPhoto(uri, "user-profile");
+      setPhoto(url);
+    } catch (e: any) {
+      // The real reason, not a generic line \u2014 a failed upload is the one step
+      // here that depends on the network and on Cloudinary answering.
+      Alert.alert("Upload failed", `The photo did not reach the server.\n\n${String(e?.message || e)}`);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const handleSave = async () => {
     // ── Validation ────────────────────────────────────────────────────────────
     if (!name.trim()) {
       Alert.alert("Name required", "Please enter your full name.");
-      return;
-    }
-    if (phone.trim() && !/^\+?[\d\s\-]{7,15}$/.test(phone.trim())) {
-      Alert.alert("Invalid phone", "Please enter a valid phone number.");
       return;
     }
 
@@ -158,19 +201,21 @@ export default function EditProfile() {
 
     try {
       setSaving(true);
-      await updateDoc(doc(db, "users", uid), {
+      // merge, not updateDoc: updateDoc throws outright if the user document
+      // does not exist yet, which is a silent-looking failure for the person.
+      await setDoc(doc(db, "users", uid), {
         name:          name.trim(),
-        phone:         phone.trim(),
         location:      location.trim(),
         favoriteSport: sport.trim(),
-      });
+        photo:         photo.trim(),
+      }, { merge: true });
 
       Alert.alert("Saved ✅", "Your profile has been updated.", [
         { text: "OK", onPress: () => router.back() },
       ]);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      Alert.alert("Error", "Failed to save. Please try again.");
+      Alert.alert("Could not save", `${String(e?.message || e)}`);
     } finally {
       setSaving(false);
     }
@@ -212,6 +257,7 @@ export default function EditProfile() {
 
       // Auth account is gone on the server — local signOut may throw, ignore it
       await signOut(auth).catch(() => {});
+      await signOutGoogle();
 
       Alert.alert("Account Deleted", "Your account has been permanently deleted.", [
         { text: "OK", onPress: () => router.replace("/(auth)/login") },
@@ -261,15 +307,30 @@ export default function EditProfile() {
             <Text style={s.headerTitle}>Edit Profile</Text>
             <Text style={s.headerSub}>Update your personal details</Text>
 
-            {/* Avatar preview */}
-            <View style={s.avatarWrap}>
-              <View style={s.avatar}>
-                <Text style={s.avatarInitials}>{getInitials(name || "U")}</Text>
-              </View>
+            {/* Avatar — tap it to change the photo. The badge was a plain
+                person glyph that did nothing; it is the camera now, and it
+                carries the upload spinner. */}
+            <TouchableOpacity
+              style={s.avatarWrap}
+              onPress={() => setPhotoSheet(true)}
+              disabled={photoBusy}
+              activeOpacity={0.85}
+              accessibilityLabel={photo ? "Change profile photo" : "Add a profile photo"}
+            >
+              {photo ? (
+                <Image source={{ uri: photo }} style={s.avatar} />
+              ) : (
+                <View style={s.avatar}>
+                  <Text style={s.avatarInitials}>{getInitials(name || "U")}</Text>
+                </View>
+              )}
               <View style={s.avatarBadge}>
-                <Ionicons name="person" size={12} color="#fff" />
+                {photoBusy
+                  ? <ActivityIndicator size="small" color="#fff" style={{ transform: [{ scale: 0.6 }] }} />
+                  : <Ionicons name="camera" size={13} color="#fff" />}
               </View>
-            </View>
+            </TouchableOpacity>
+            <Text style={s.avatarHint}>{photoBusy ? "Uploading…" : "Tap to change photo"}</Text>
 
             {/* Live name preview under avatar */}
             <Text style={s.avatarName}>{name.trim() || "Your Name"}</Text>
@@ -304,10 +365,12 @@ export default function EditProfile() {
               label="Phone Number"
               icon="call-outline"
               value={phone}
-              onChangeText={setPhone}
-              placeholder="e.g. +91 98765 43210"
+              onChangeText={() => {}}
+              placeholder="—"
               keyboardType="phone-pad"
               autoCapitalize="none"
+              editable={false}
+              hint="Your stats are saved on this number. To change it, contact support."
             />
           </View>
 
@@ -386,9 +449,74 @@ export default function EditProfile() {
 
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* ── Photo chooser ────────────────────────────────────────────── */}
+      <Modal
+        visible={photoSheet}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoSheet(false)}
+      >
+        <TouchableOpacity style={ps.backdrop} activeOpacity={1} onPress={() => setPhotoSheet(false)}>
+          <TouchableOpacity style={ps.sheet} activeOpacity={1}>
+            <View style={ps.handle} />
+            <Text style={ps.title}>Profile photo</Text>
+            <Text style={ps.sub}>This is what other players see next to your name.</Text>
+
+            <TouchableOpacity style={ps.row} onPress={() => getPhoto("camera")} activeOpacity={0.7}>
+              <View style={[ps.rowIcon, { backgroundColor: "#ECFDF5" }]}>
+                <Ionicons name="camera-outline" size={19} color="#15803D" />
+              </View>
+              <Text style={ps.rowTxt}>Take a photo</Text>
+              <Ionicons name="chevron-forward" size={17} color="#CBD5E1" />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[ps.row, ps.rowLine]} onPress={() => getPhoto("gallery")} activeOpacity={0.7}>
+              <View style={[ps.rowIcon, { backgroundColor: "#EFF6FF" }]}>
+                <Ionicons name="images-outline" size={19} color="#2563EB" />
+              </View>
+              <Text style={ps.rowTxt}>Choose from gallery</Text>
+              <Ionicons name="chevron-forward" size={17} color="#CBD5E1" />
+            </TouchableOpacity>
+
+            {!!photo && (
+              <TouchableOpacity
+                style={[ps.row, ps.rowLine]}
+                onPress={() => { setPhoto(""); setPhotoSheet(false); }}
+                activeOpacity={0.7}
+              >
+                <View style={[ps.rowIcon, { backgroundColor: "#FEE2E2" }]}>
+                  <Ionicons name="trash-outline" size={19} color="#DC2626" />
+                </View>
+                <Text style={[ps.rowTxt, { color: "#DC2626" }]}>Remove photo</Text>
+                <View style={{ width: 17 }} />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity style={ps.cancel} onPress={() => setPhotoSheet(false)} activeOpacity={0.8}>
+              <Text style={ps.cancelTxt}>Cancel</Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
+
+// ── Photo chooser styles ─────────────────────────────────────────────────
+const ps = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: "rgba(11,18,32,0.45)", justifyContent: "flex-end" },
+  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 26 },
+  handle:   { alignSelf: "center", width: 38, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", marginBottom: 14 },
+  title:    { fontSize: 16, fontWeight: "900", color: "#0B1220" },
+  sub:      { fontSize: 12.5, color: "#6B7280", marginTop: 3, marginBottom: 10 },
+  row:      { flexDirection: "row", alignItems: "center", gap: 12, height: 58 },
+  rowLine:  { borderTopWidth: 1, borderTopColor: "#F1F3F5" },
+  rowIcon:  { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  rowTxt:   { flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: "700", color: "#0B1220" },
+  cancel:   { height: 48, borderRadius: 13, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center", marginTop: 12 },
+  cancelTxt:{ fontSize: 14.5, fontWeight: "800", color: "#4B5563" },
+});
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
@@ -429,11 +557,12 @@ const s = StyleSheet.create({
   avatarInitials: { fontSize: 28, fontWeight: "800", color: "#fff" },
   avatarBadge: {
     position: "absolute", bottom: 0, right: 0,
-    width: 24, height: 24, borderRadius: 12,
-    backgroundColor: "#3B82F6",
+    width: 26, height: 26, borderRadius: 13,
+    backgroundColor: "#15803D",
     alignItems: "center", justifyContent: "center",
     borderWidth: 2, borderColor: BRAND,
   },
+  avatarHint: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600", marginTop: 8 },
   avatarName:  { fontSize: 18, fontWeight: "800", color: "#fff", marginTop: 10 },
   avatarEmail: { fontSize: 13, color: "#64748B", marginTop: 3 },
 

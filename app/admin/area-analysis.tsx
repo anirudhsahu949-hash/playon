@@ -75,8 +75,8 @@ function formatCurrency(n: number): string {
 function getHeatColor(ratio: number): string {
   // ratio 0–1 where 1 = hottest area
   if (ratio > 0.8) return "#EF4444"; // red
-  if (ratio > 0.6) return "#F97316"; // orange
-  if (ratio > 0.4) return "#EAB308"; // yellow
+  if (ratio > 0.6) return "#D97706"; // orange
+  if (ratio > 0.4) return "#FBBF24"; // yellow
   if (ratio > 0.2) return "#22C55E"; // green
   return "#0EA5A4";                   // teal = cold
 }
@@ -282,7 +282,7 @@ export default function AreaAnalytics() {
         {/* ── Hero ── */}
          <View style={[s.hero, { paddingTop: insets.top + 12 }]}>
           <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={20} color="#fff" />
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={s.heroTag}>Admin Analytics</Text>
           <Text style={s.heroTitle}>Booking Heatmap</Text>
@@ -291,9 +291,9 @@ export default function AreaAnalytics() {
           {/* Summary pills */}
           <View style={s.summaryRow}>
             {[
-              { label: "Bookings",  value: summary.total,       color: "#34D399" },
+              { label: "Bookings",  value: summary.total,       color: "#22C55E" },
               { label: "Revenue",   value: formatCurrency(summary.revenue), color: "#60A5FA" },
-              { label: "Users",     value: summary.uniqueUsers, color: "#F472B6" },
+              { label: "Users",     value: summary.uniqueUsers, color: "#EC4899" },
               { label: "Areas",     value: summary.areas,       color: "#FBBF24" },
             ].map(item => (
               <View key={item.label} style={s.summaryPill}>
@@ -517,7 +517,7 @@ function EmptyState({ icon, title, sub }: { icon: string; title: string; sub: st
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe:    { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:    { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap:{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadTxt: { marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
 
@@ -528,8 +528,8 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   backBtn:  { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", alignItems: "center", marginBottom: 12 },
-  heroTag:  { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle:{ color: "#fff", fontSize: 26, fontWeight: "900", marginTop: 4 },
+  heroTag:  { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle:{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 4 },
   heroSub:  { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
 
   summaryRow:   { flexDirection: "row", gap: 8, marginTop: 18, flexWrap: "wrap" },
@@ -537,7 +537,7 @@ const s = StyleSheet.create({
   summaryVal:   { fontSize: 20, fontWeight: "900" },
   summaryLabel: { color: "#9CA3AF", fontSize: 10, fontWeight: "600", marginTop: 2, textTransform: "uppercase" },
 
-  tabRow:      { flexDirection: "row", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  tabRow:      { flexDirection: "row", backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
   tabBtn:      { flex: 1, paddingVertical: 13, alignItems: "center" },
   tabBtnActive:{ borderBottomWidth: 2, borderBottomColor: ACCENT },
   tabTxt:      { fontSize: 13, fontWeight: "600", color: "#9CA3AF" },
@@ -548,7 +548,7 @@ const s = StyleSheet.create({
 
   areaCard: {
     flexDirection: "row",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
@@ -580,7 +580,7 @@ const s = StyleSheet.create({
   statChipLabel:{ fontSize: 10, color: "#9CA3AF", fontWeight: "600" },
   avgVal:      { fontSize: 11, color: "#9CA3AF", fontWeight: "500" },
 
-  trendCard:   { backgroundColor: "#fff", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#E5E7EB" },
+  trendCard:   { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#E5E7EB" },
   chartWrap:   { flexDirection: "row", alignItems: "flex-end", gap: 4, height: 160, paddingTop: 24 },
   chartCol:    { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 4 },
   chartBar:    { width: "100%", borderRadius: 4, minHeight: 2 },

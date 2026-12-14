@@ -1,3 +1,21 @@
+/**
+ * app/(owner)/owner-gym.tsx — "My Gyms" for the gym owner.
+ *
+ * FIXED 21 Nov — this screen always showed "No gyms yet".
+ * It read a `gyms` collection, but Add-gym.tsx saves a gym into the SAME
+ * `turfs` collection as everything else, with venueType: "gym" (its own
+ * comment says so). So the read found nothing, and the Live/Paused switch
+ * wrote to a document that doesn't exist.
+ * Now it reads `turfs` and keeps only venueType === "gym", and the switch
+ * updates that same turf doc.
+ *
+ * Memberships: the backend (/verify-gym-payment) writes the membership doc,
+ * so the collection name is decided there, not here. We read `memberships`
+ * and, if that comes back empty, try `gymMemberships` once — whichever the
+ * server uses, the members list fills in. If BOTH are empty but you know a
+ * membership was sold, open the server file and check the collection name it
+ * writes to, then keep only that one here.
+ */
 import {
   View,
   Text,
@@ -78,13 +96,29 @@ export default function OwnerGyms() {
     if (!uid) { setLoading(false); return; }
 
     try {
-      const [gymSnap, memSnap] = await Promise.all([
-        getDocs(query(collection(db, "gyms"),        where("ownerId", "==", uid))),
+      // Gyms live in `turfs` with venueType "gym" — see Add-gym.tsx.
+      const [venueSnap, memSnap] = await Promise.all([
+        getDocs(query(collection(db, "turfs"),       where("ownerId", "==", uid))),
         getDocs(query(collection(db, "memberships"), where("ownerId", "==", uid))),
       ]);
 
-      const gymList = gymSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const memList = memSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const gymList = venueSnap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as any) }))
+        .filter((v: any) => v.venueType === "gym");
+
+      let memList = memSnap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+
+      // Fallback: the server may write memberships under another name.
+      if (memList.length === 0) {
+        try {
+          const alt = await getDocs(
+            query(collection(db, "gymMemberships"), where("ownerId", "==", uid))
+          );
+          memList = alt.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+        } catch {
+          // no such collection / no rules for it — the list just stays empty
+        }
+      }
       setGyms(gymList);
       setMemberships(memList);
 
@@ -141,7 +175,8 @@ export default function OwnerGyms() {
     const next = gym.active === false; // currently paused → activate, else pause
     setGyms((prev) => prev.map((g) => (g.id === gym.id ? { ...g, active: next } : g)));
     try {
-      await updateDoc(doc(db, "gyms", gym.id), { active: next });
+      // Same doc the gym was created in — a turf doc with venueType "gym".
+      await updateDoc(doc(db, "turfs", gym.id), { active: next });
     } catch (e) {
       // revert on failure
       setGyms((prev) => prev.map((g) => (g.id === gym.id ? { ...g, active: gym.active } : g)));
@@ -201,7 +236,7 @@ export default function OwnerGyms() {
           <View style={s.emptyBox}>
             <Ionicons name="barbell-outline" size={34} color="#9CA3AF" />
             <Text style={s.emptyTitle}>No gyms yet</Text>
-            <Text style={s.emptySub}>Ask the admin to add a gym under your account.</Text>
+            <Text style={s.emptySub}>Ask PlayOn to add your gym under this account.</Text>
           </View>
         ) : (
           gyms.map((gym) => {

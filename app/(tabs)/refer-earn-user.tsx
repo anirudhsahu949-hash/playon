@@ -179,9 +179,11 @@ export default function ReferAndEarn() {
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor={BRAND} />
 
+      {/* The tab bar no longer covers this screen, so the only thing left below
+          the content is the phone's own gesture bar. */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {/* ── Hero ── */}

@@ -173,25 +173,8 @@ export default function ManageMatch() {
     );
   }
 
-  // A league match wandered in here by mistake — send them to the right screen.
-  if (match.leagueId) {
-    return (
-      <SafeAreaView style={s.safe}>
-        <StatusBar barStyle="dark-content" backgroundColor={PAGE_BG} />
-        <View style={s.center}>
-          <Ionicons name="trophy-outline" size={36} color={GRAY} />
-          <Text style={s.notFoundTxt}>This match belongs to a league</Text>
-          <Text style={s.notFoundSub}>Manage it from the league's Matches tab instead.</Text>
-          <TouchableOpacity
-            onPress={() => router.replace({ pathname: "/(playon-pro)/league-manage", params: { id: match.leagueId! } } as any)}
-            style={{ marginTop: 12 }}
-          >
-            <Text style={{ color: GREEN, fontWeight: "700" }}>Go to league</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  // League matches of non-cricket sports are scored here too; the league
+  // screen sends them here. Cricket goes to the ball-by-ball scorer below.
 
   if (notOwner) {
     return (

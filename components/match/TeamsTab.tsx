@@ -171,7 +171,7 @@ export default function TeamsTab({ leagueId }: TeamsTabProps) {
                 ) : (
                   team.players.map((player, pi) => {
                     const isCaptain   = player.name === team.captainName;
-                    const hasPlayonId = !!player.playonId;
+                    const hasProfile  = !!player.uid;
                     const isLast      = pi === team.players.length - 1;
 
                     return (
@@ -196,9 +196,6 @@ export default function TeamsTab({ leagueId }: TeamsTabProps) {
                         {/* Name + id */}
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={s.playerName} numberOfLines={1}>{player.name}</Text>
-                          {hasPlayonId && (
-                            <Text style={s.playonId}>@{player.playonId}</Text>
-                          )}
                         </View>
 
                         {/* Badges */}
@@ -208,7 +205,7 @@ export default function TeamsTab({ leagueId }: TeamsTabProps) {
                               <Text style={s.captainTxt}>CAPTAIN</Text>
                             </View>
                           )}
-                          {hasPlayonId && !isCaptain && (
+                          {hasProfile && !isCaptain && (
                             <View style={s.proBadge}>
                               <Ionicons name="shield-checkmark-outline" size={9} color={GREEN} />
                               <Text style={s.proTxt}>Pro</Text>

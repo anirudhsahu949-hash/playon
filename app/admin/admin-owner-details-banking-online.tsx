@@ -48,7 +48,7 @@ function fmtDate(d: Date) { return d.toLocaleDateString("en-IN", { day: "numeric
 function fmtDateShort(d: Date) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
 function initials(name: string) { return (name||"?").split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2); }
 function avatarColor(name: string) {
-  const c = ["#0F766E","#0369A1","#7C3AED","#B45309","#BE185D","#15803D"];
+  const c = ["#0F766E","#1D4ED8","#7C3AED","#B45309","#BE185D","#15803D"];
   let h=0; for(const ch of name) h+=ch.charCodeAt(0);
   return c[h%c.length];
 }
@@ -379,7 +379,7 @@ export default function AdminOwnerPayouts() {
                   { label: "This week online", value: fmtMoney(heroStats.weeklyOnline), color: "#60A5FA" },
                   { label: "Payable to owners", value: fmtMoney(heroStats.totalPayable), color: GREEN },
                   { label: "No bank details",  value: String(heroStats.noBank), color: "#FBBF24" },
-                  { label: "Bank unverified",  value: String(heroStats.unverified), color: "#F87171" },
+                  { label: "Bank unverified",  value: String(heroStats.unverified), color: "#EF4444" },
                 ].map(st => (
                   <View key={st.label} style={s.heroStat}>
                     <Text style={[s.heroStatVal, { color: st.color }]}>{st.value}</Text>
@@ -410,8 +410,8 @@ export default function AdminOwnerPayouts() {
 
       {/* ══ OWNER DETAIL + PAYOUT MODAL ═══════════════════════════════════════ */}
       <Modal visible={detailModal} animationType="slide" onRequestClose={() => setDetailModal(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#F0F4F8" }}>
-          <StatusBar barStyle="dark-content" backgroundColor="#F0F4F8" />
+        <SafeAreaView style={{ flex: 1, backgroundColor: "#F4F6FA" }}>
+          <StatusBar barStyle="dark-content" backgroundColor="#F4F6FA" />
           {selOwner && (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
 
@@ -577,7 +577,7 @@ export default function AdminOwnerPayouts() {
                     )}
 
                     <TouchableOpacity style={dm.markPaidBtn} onPress={() => setPayModal(true)}>
-                      <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                      <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                       <Text style={dm.markPaidTxt}>Mark as Paid</Text>
                     </TouchableOpacity>
                   </View>
@@ -670,9 +670,9 @@ export default function AdminOwnerPayouts() {
 
               <TouchableOpacity style={[pm.confirmBtn, paying && { opacity: 0.6 }]}
                 onPress={markPaid} disabled={paying}>
-                {paying ? <ActivityIndicator color="#fff" /> : (
+                {paying ? <ActivityIndicator color="#FFFFFF" /> : (
                   <>
-                    <Ionicons name="checkmark-circle" size={18} color="#fff" />
+                    <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
                     <Text style={pm.confirmTxt}>Confirm Payment Done</Text>
                   </>
                 )}
@@ -691,52 +691,52 @@ export default function AdminOwnerPayouts() {
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe:     { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:     { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadTxt:  { color: "#9CA3AF", marginTop: 12, fontSize: 15, fontWeight: "600" },
   list:     { paddingBottom: 100 },
   hero:     { backgroundColor: DARK, paddingHorizontal: 20, paddingBottom: 28, overflow: "hidden" },
   heroGlow1:{ position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(14,165,164,0.15)" },
   heroGlow2:{ position: "absolute", bottom: -60, left: -40, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(124,58,237,0.12)" },
-  heroTag:  { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle:{ color: "#fff", fontSize: 28, fontWeight: "900", marginTop: 4 },
+  heroTag:  { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle:{ color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 },
   heroSub:  { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
   heroStats:{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
   heroStat: { backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, alignItems: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
   heroStatVal:{ fontSize: 16, fontWeight: "900" },
   heroStatLbl:{ color: "#9CA3AF", fontSize: 10, fontWeight: "600", marginTop: 2, textAlign: "center" },
   toolbar:   { flexDirection: "row", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
-  searchWrap:{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: "#E5E7EB" },
+  searchWrap:{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: "#E5E7EB" },
   searchInput:{ flex: 1, paddingVertical: 12, fontSize: 14, color: "#111827" },
   subHeader: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, fontSize: 12, color: "#9CA3AF", fontWeight: "600" },
-  card:      { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 12, borderRadius: 18, flexDirection: "row", overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset:{width:0,height:2}, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
+  card:      { backgroundColor: "#FFFFFF", marginHorizontal: 16, marginBottom: 12, borderRadius: 18, flexDirection: "row", overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset:{width:0,height:2}, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
   cardAccent:{ width: 4 },
   cardBody:  { flex: 1, padding: 14 },
   cardTop:   { flexDirection: "row", alignItems: "flex-start" },
   avatar:    { width: 44, height: 44, borderRadius: 22, justifyContent: "center", alignItems: "center" },
-  avatarTxt: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  avatarTxt: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   ownerName: { fontSize: 15, fontWeight: "800", color: "#111827" },
   ownerBiz:  { fontSize: 12, color: "#6B7280", marginTop: 2 },
   ownerPhone:{ fontSize: 11, color: "#9CA3AF", marginTop: 1 },
   cardRight: { alignItems: "flex-end", gap: 4 },
   bankPill:  { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bankOk:    { backgroundColor: "#DCFCE7" },
-  bankWarn:  { backgroundColor: "#FEF9C3" },
+  bankWarn:  { backgroundColor: "#FFFBEB" },
   bankMissing:{ backgroundColor: "#F3F4F6" },
   bankPillTxt:{ fontSize: 10, fontWeight: "700" },
   turfCount: { fontSize: 11, color: "#9CA3AF", fontWeight: "600" },
   turfRow:   { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   turfChip:  { backgroundColor: "#EFF6FF", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  turfChipTxt:{ fontSize: 11, color: "#1E40AF", fontWeight: "700" },
+  turfChipTxt:{ fontSize: 11, color: "#1D4ED8", fontWeight: "700" },
   turfMore:  { fontSize: 11, color: "#9CA3AF", fontWeight: "600", alignSelf: "center" },
   lastSettleRow:{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
   lastSettleTxt:{ fontSize: 11, color: "#15803D", fontWeight: "600" },
-  empty:     { margin: 16, backgroundColor: "#fff", borderRadius: 20, padding: 32, alignItems: "center" },
+  empty:     { margin: 16, backgroundColor: "#FFFFFF", borderRadius: 20, padding: 32, alignItems: "center" },
   emptyTitle:{ fontSize: 16, fontWeight: "800", color: "#374151", marginTop: 12 },
 });
 
 const dm = StyleSheet.create({
-  header:     { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", paddingHorizontal: 20, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight||0)+14 : 18, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  header:     { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight||0)+14 : 18, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
   backBtn:    { width: 38, height: 38, borderRadius: 12, backgroundColor: "#F3F4F6", justifyContent: "center", alignItems: "center" },
   headerTitle:{ fontSize: 18, fontWeight: "900", color: "#111827" },
   headerSub:  { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
@@ -744,7 +744,7 @@ const dm = StyleSheet.create({
   pillActive: { backgroundColor: "#DCFCE7" },
   pillInactive:{ backgroundColor: "#FEE2E2" },
   statusTxt:  { fontSize: 11, fontWeight: "800" },
-  card:       { backgroundColor: "#fff", marginHorizontal: 16, marginTop: 14, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset:{width:0,height:2}, shadowOpacity:0.05, shadowRadius:8, elevation:2 },
+  card:       { backgroundColor: "#FFFFFF", marginHorizontal: 16, marginTop: 14, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset:{width:0,height:2}, shadowOpacity:0.05, shadowRadius:8, elevation:2 },
   cardTitle:  { fontSize: 15, fontWeight: "900", color: "#111827", marginBottom: 12 },
   cardTitleRow:{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   cardSub:    { fontSize: 12, color: "#9CA3AF", marginTop: -8, marginBottom: 12 },
@@ -754,7 +754,7 @@ const dm = StyleSheet.create({
   infoVal:    { fontSize: 14, color: "#111827", fontWeight: "600", marginTop: 1 },
   bankBadge:  { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bankBadgeOk:{ backgroundColor: "#DCFCE7" },
-  bankBadgeWarn:{ backgroundColor: "#FEF9C3" },
+  bankBadgeWarn:{ backgroundColor: "#FFFBEB" },
   bankBadgeMissing:{ backgroundColor: "#F3F4F6", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bankBadgeTxt:{ fontSize: 11, fontWeight: "800" },
   bankBadgeMissingTxt:{ fontSize: 11, fontWeight: "700", color: "#9CA3AF" },
@@ -762,7 +762,7 @@ const dm = StyleSheet.create({
   bankLbl:    { fontSize: 12, color: "#9CA3AF", fontWeight: "700" },
   bankVal:    { fontSize: 13, color: "#111827", fontWeight: "700" },
   bankMissing:{ flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: "#FFFBEB", borderRadius: 10, padding: 12 },
-  bankMissingTxt:{ fontSize: 12, color: "#92400E", fontWeight: "600", flex: 1 },
+  bankMissingTxt:{ fontSize: 12, color: "#B45309", fontWeight: "600", flex: 1 },
   turfRow:    { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#F9FAFB" },
   turfDot:    { width: 8, height: 8, borderRadius: 4, backgroundColor: ACCENT },
   turfName:   { fontSize: 14, fontWeight: "700", color: "#111827" },
@@ -775,17 +775,17 @@ const dm = StyleSheet.create({
   turfEarnName:{ flex: 1, fontSize: 12, fontWeight: "700", color: "#374151" },
   turfEarnCount:{ fontSize: 11, color: "#9CA3AF" },
   turfEarnAmt:{ fontSize: 13, fontWeight: "800", color: "#111827" },
-  divider:    { height: 1, backgroundColor: "#D1FAE5", marginVertical: 10 },
+  divider:    { height: 1, backgroundColor: "#DCFCE7", marginVertical: 10 },
   calcRow:    { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
   calcLbl:    { fontSize: 12, color: "#374151", fontWeight: "600" },
   calcVal:    { fontSize: 13, fontWeight: "800" },
-  payableBox: { backgroundColor: "#fff", borderRadius: 12, padding: 12, marginTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderWidth: 1, borderColor: "#D1FAE5" },
+  payableBox: { backgroundColor: "#FFFFFF", borderRadius: 12, padding: 12, marginTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderWidth: 1, borderColor: "#DCFCE7" },
   payableLbl: { fontSize: 13, fontWeight: "700", color: "#15803D" },
   payableAmt: { fontSize: 24, fontWeight: "900", color: "#15803D" },
   bankHint:   { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, backgroundColor: "#F0FDFA", borderRadius: 8, padding: 10 },
   bankHintTxt:{ fontSize: 11, color: ACCENT, fontWeight: "600", flex: 1 },
   markPaidBtn:{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: DARK, paddingVertical: 14, borderRadius: 14, marginTop: 14 },
-  markPaidTxt:{ color: "#fff", fontWeight: "800", fontSize: 14 },
+  markPaidTxt:{ color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   noEarnings: { alignItems: "center", paddingVertical: 24, gap: 8 },
   noEarningsTxt:{ fontSize: 13, color: "#9CA3AF", fontWeight: "600" },
   histRow:    { flexDirection: "row", alignItems: "flex-start", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
@@ -799,7 +799,7 @@ const dm = StyleSheet.create({
 
 const pm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "80%" },
+  sheet:    { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "80%" },
   handle:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 },
   title:    { fontSize: 20, fontWeight: "900", color: "#111827", marginBottom: 14 },
   summaryBox:{ backgroundColor: "#F0FDF4", borderRadius: 14, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: "#BBF7D0", alignItems: "center" },
@@ -811,12 +811,12 @@ const pm = StyleSheet.create({
   methodChip:{ paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#F3F4F6", borderRadius: 999, borderWidth: 1, borderColor: "#E5E7EB" },
   methodChipActive:{ backgroundColor: DARK, borderColor: DARK },
   methodTxt:{ fontSize: 13, fontWeight: "600", color: "#374151" },
-  methodTxtActive:{ color: "#fff" },
+  methodTxtActive:{ color: "#FFFFFF" },
   input:    { backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: "#111827", minHeight: 70, textAlignVertical: "top" },
   bankInfo: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F0FDFA", borderRadius: 10, padding: 10, marginTop: 10 },
   bankInfoTxt:{ fontSize: 12, color: ACCENT, fontWeight: "600", flex: 1 },
   confirmBtn:{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#15803D", paddingVertical: 15, borderRadius: 16, marginTop: 16 },
-  confirmTxt:{ color: "#fff", fontWeight: "800", fontSize: 15 },
+  confirmTxt:{ color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   cancelBtn: { backgroundColor: "#F3F4F6", paddingVertical: 14, borderRadius: 16, alignItems: "center", marginTop: 10 },
   cancelTxt: { color: "#374151", fontWeight: "700", fontSize: 15 },
 });
@@ -825,7 +825,7 @@ const dp = StyleSheet.create({
   lbl:    { fontSize: 11, fontWeight: "800", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 6 },
   btn:    { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#F9FAFB", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#E5E7EB" },
   btnTxt: { flex: 1, fontSize: 14, fontWeight: "700", color: "#111827" },
-  cal:    { backgroundColor: "#fff", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#E5E7EB", marginTop: 8, shadowColor: "#000", shadowOffset:{width:0,height:4}, shadowOpacity:0.08, shadowRadius:12, elevation:4 },
+  cal:    { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#E5E7EB", marginTop: 8, shadowColor: "#000", shadowOffset:{width:0,height:4}, shadowOpacity:0.08, shadowRadius:12, elevation:4 },
   calNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   calMonth:{ fontSize: 14, fontWeight: "800", color: "#111827" },
   calGrid:{ flexDirection: "row", flexWrap: "wrap" },
@@ -833,5 +833,5 @@ const dp = StyleSheet.create({
   calCell:{ width: "14.28%", aspectRatio: 1, justifyContent: "center", alignItems: "center" },
   calCellSel:{ backgroundColor: DARK, borderRadius: 999 },
   calDayTxt:{ fontSize: 13, fontWeight: "600", color: "#374151" },
-  calDayTxtSel:{ color: "#fff", fontWeight: "900" },
+  calDayTxtSel:{ color: "#FFFFFF", fontWeight: "900" },
 });

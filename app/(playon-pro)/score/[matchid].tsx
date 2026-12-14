@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { db } from "../../../firebaseConfig";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from "firebase/firestore";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -38,8 +38,9 @@ const AMBER   = "#D97706";
 const BORDER  = "rgba(255,255,255,0.08)";
 
 // ── Types (unchanged) ─────────────────────────────────────────────────────────
-type BatCard  = { name: string; runs: number; balls: number; fours: number; sixes: number; out: boolean; dismissal: string };
-type BowlCard = { name: string; balls: number; runs: number; wickets: number; maidens: number };
+type Person   = { name: string; uid?: string; playonId?: string };
+type BatCard  = { name: string; uid?: string; playonId?: string; runs: number; balls: number; fours: number; sixes: number; out: boolean; dismissal: string };
+type BowlCard = { name: string; uid?: string; playonId?: string; balls: number; runs: number; wickets: number; maidens: number };
 type Ball     = { label: string; runs: number; w: boolean; boundary: boolean };
 type InningsSnap = { teamName: string; runs: number; wickets: number; balls: number; extras: any; battingCard: BatCard[]; bowlingCard: BowlCard[]; timeline: Ball[] };
 
@@ -57,9 +58,18 @@ type ScoreState = {
   currentBowlerIdx: number; bowlerOverConceded: number;
   timeline: Ball[];
   toss: string;
+  tossWinnerId: string;
+  tossDecision: "bat" | "bowl";
+  playingXI: Record<string, string[]>;
   target: number | null;
   innings1: InningsSnap | null;
   result: string | null;
+  // Who actually won, by team name, so each player's win/loss can be worked
+  // out later. null means tied.
+  winnerTeamName: string | null;
+  // Set once the players' profiles have been credited, so reopening a
+  // finished match never adds the runs a second time.
+  statsApplied?: boolean;
   maxWickets: number;
   pendingBatsman: boolean; pendingBowler: boolean;
 };
@@ -70,8 +80,140 @@ const oversStr = (b: number)  => `${Math.floor((b || 0) / 6)}.${(b || 0) % 6}`;
 const srFmt    = (r: number, b: number) => b === 0 ? "—" : ((r / b) * 100).toFixed(1);
 const econFmt  = (r: number, b: number) => b === 0 ? "—" : ((r / b) * 6).toFixed(1);
 const crrFmt   = (r: number, b: number) => b === 0 ? "—" : ((r * 6) / b).toFixed(2);
-const newBat   = (n: string): BatCard  => ({ name: n, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: "" });
-const newBowl  = (n: string): BowlCard => ({ name: n, balls: 0, runs: 0, wickets: 0, maidens: 0 });
+const newBat   = (p: Person): BatCard  => ({ name: p.name, ...(p.uid ? { uid: p.uid } : {}), ...(p.playonId ? { playonId: p.playonId } : {}), runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: "" });
+const newBowl  = (p: Person): BowlCard => ({ name: p.name, ...(p.uid ? { uid: p.uid } : {}), ...(p.playonId ? { playonId: p.playonId } : {}), balls: 0, runs: 0, wickets: 0, maidens: 0 });
+
+// ── What the match cards and points table read ──────────────────────────────
+// The full ball-by-ball state lives in matchScoring. The match doc only gets
+// the short version every list needs: runs, wickets and overs per side, who is
+// batting, the target, and who won. Without these every card showed
+// "Yet to bat" for both teams and every finished match counted as a 0–0 draw.
+function cardFields(sc: ScoreState, match: any) {
+  const aId = match?.teamAId || "teamA";
+  const side = (id: string): "A" | "B" => (id === aId ? "A" : "B");
+  const out: any = {};
+
+  const put = (s: "A" | "B", runs: number, wkts: number, balls: number) => {
+    out[`score${s}`]   = runs;
+    out[`wickets${s}`] = wkts;
+    out[`overs${s}`]   = oversStr(balls);
+    out[`balls${s}`]   = balls;
+    out[`innings${s}Started`] = true;
+  };
+
+  if (sc.innings === 1) {
+    // First innings, or the break after it: only the side that batted has a score.
+    put(side(sc.battingTeamId), sc.runs, sc.wickets, sc.balls);
+    out[`innings${side(sc.bowlingTeamId)}Started`] = false;
+  } else {
+    // Second innings: the bowling side batted first.
+    const first = sc.innings1;
+    if (first) put(side(sc.bowlingTeamId), first.runs, first.wickets, first.balls);
+    put(side(sc.battingTeamId), sc.runs, sc.wickets, sc.balls);
+  }
+
+  const done = sc.status === "completed";
+  const ballsLeft = Math.max(0, (sc.oversLimit || 0) * 6 - (sc.balls || 0));
+
+  out.status      = done ? "completed" : "live";
+  out.battingTeam = sc.status === "live" ? side(sc.battingTeamId) : null;
+  out.target      = sc.target ?? null;
+  out.ballsLeft   = sc.innings === 2 && !done ? ballsLeft : null;
+  out.oversLimit  = sc.oversLimit || null;
+
+  // One plain line for anyone who only reads liveSummary.
+  if (done) {
+    out.liveSummary = sc.result || "";
+    out.result      = sc.result || "";
+    const w = sc.winnerTeamName;
+    out.winnerId = w == null ? null
+      : w === match?.teamAName ? (match?.teamAId || "teamA")
+      : w === match?.teamBName ? (match?.teamBId || "teamB")
+      : null;
+  } else if (sc.status === "innings_break") {
+    out.liveSummary = `Innings break · ${sc.bowlingTeamName} need ${sc.target ?? sc.runs + 1} to win`;
+  } else if (sc.innings === 2 && sc.target != null) {
+    const need = Math.max(0, sc.target - sc.runs);
+    out.liveSummary = `${sc.battingTeamName} need ${need} run${need === 1 ? "" : "s"} in ${ballsLeft} ball${ballsLeft === 1 ? "" : "s"}`;
+  } else {
+    out.liveSummary = `${sc.battingTeamName} batting first · CRR ${crrFmt(sc.runs, sc.balls)}`;
+  }
+  return out;
+}
+
+// ── Crediting players when the match ends ────────────────────────────────────
+// Every batting and bowling card carries the player's uid when the host picked
+// them off the team roster. Cards without a uid (a name typed by hand) are
+// skipped: there is no profile to credit.
+type Agg = {
+  runs: number; wickets: number;
+  fifties: number; hundreds: number;
+  teamName: string;
+};
+
+function collectMatchStats(sc: ScoreState): Map<string, Agg> {
+  const by = new Map<string, Agg>();
+  const get = (uid: string, teamName: string): Agg => {
+    let a = by.get(uid);
+    if (!a) { a = { runs: 0, wickets: 0, fifties: 0, hundreds: 0, teamName }; by.set(uid, a); }
+    return a;
+  };
+
+  // Innings 1 bowled by the side that bats in innings 2, so its bowlers belong
+  // to the team batting at the end.
+  const batCards: [BatCard[], string][] = [
+    [sc.innings1?.battingCard || [], sc.innings1?.teamName || ""],
+    [sc.battingCard || [], sc.battingTeamName],
+  ];
+  const bowlCards: [BowlCard[], string][] = [
+    [sc.innings1?.bowlingCard || [], sc.battingTeamName],
+    [sc.bowlingCard || [], sc.bowlingTeamName],
+  ];
+
+  for (const [cards, teamName] of batCards) {
+    for (const c of cards) {
+      if (!c?.uid) continue;
+      const a = get(c.uid, teamName);
+      const runs = Number(c.runs || 0);
+      a.runs += runs;
+      if (runs >= 100) a.hundreds += 1;
+      else if (runs >= 50) a.fifties += 1;
+    }
+  }
+  for (const [cards, teamName] of bowlCards) {
+    for (const c of cards) {
+      if (!c?.uid) continue;
+      const a = get(c.uid, teamName);
+      a.wickets += Number(c.wickets || 0);
+    }
+  }
+  return by;
+}
+
+async function applyPlayerStats(sc: ScoreState) {
+  const by = collectMatchStats(sc);
+  if (by.size === 0) return;
+
+  for (const [uid, a] of by) {
+    // One player failing must not stop the rest.
+    try {
+      const won  = sc.winnerTeamName != null && a.teamName === sc.winnerTeamName;
+      const tied = sc.winnerTeamName == null;
+      await updateDoc(doc(db, "playerProfiles", uid), {
+        "stats.matches":  increment(1),
+        "stats.runs":     increment(a.runs),
+        "stats.wickets":  increment(a.wickets),
+        ...(a.fifties  ? { "stats.fifties":  increment(a.fifties)  } : {}),
+        ...(a.hundreds ? { "stats.hundreds": increment(a.hundreds) } : {}),
+        ...(tied ? { "stats.draws": increment(1) }
+                 : won ? { "stats.wins": increment(1) }
+                       : { "stats.losses": increment(1) }),
+      });
+    } catch (e) {
+      console.warn("stats not credited for", uid, e);
+    }
+  }
+}
 
 // ── Ball dot ──────────────────────────────────────────────────────────────────
 function BallDot({ ball, size = 22 }: { ball: Ball; size?: number }) {
@@ -256,7 +398,7 @@ const sp = StyleSheet.create({
   secLabel:    { fontSize: 9.5, fontWeight: "700", color: "rgba(255,255,255,0.35)", letterSpacing: 0.4, marginBottom: 8 },
   input:       { backgroundColor: SURFACE, borderColor: BORDER, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, paddingVertical: Platform.OS === "android" ? 9 : 11, fontSize: 14, color: "#fff" },
   chips:       { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  chip:        { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: SURFACE, borderColor: BORDER, borderWidth: 1 },
+  chip:        { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: SURFACE, borderColor: BORDER, borderWidth: 1 },
   chipActive:  { backgroundColor: GREEN, borderColor: GREEN },
   chipTxt:     { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.55)" },
 });
@@ -272,12 +414,19 @@ export default function CricketScorer() {
   const [loading,     setLoading]     = useState(true);
   const [match,       setMatch]       = useState<any>(null);
   const [teamPlayers, setTeamPlayers] = useState<Record<string, string[]>>({});
+  const [teamSquads,  setTeamSquads]  = useState<Record<string, Person[]>>({});
   const [sc,          setSc]          = useState<ScoreState | null>(null);
 
   const historyRef = useRef<string[]>([]);
+  // True once this match has already credited its players.
+  const statsAppliedRef = useRef(false);
 
   const [overs,      setOvers]      = useState("");
   const [firstBatId, setFirstBatId] = useState("");
+  const [tossWinner, setTossWinner] = useState("");
+  const [tossChoice, setTossChoice] = useState<"bat" | "bowl" | "">("");
+  const [xi,         setXi]         = useState<Record<string, string[]>>({});
+  const [openXi,     setOpenXi]     = useState<string | null>(null);
   const [striker,    setStriker]    = useState("");
   const [nonStriker, setNonStriker] = useState("");
   const [bowlerName, setBowlerName] = useState("");
@@ -306,16 +455,37 @@ export default function CricketScorer() {
             getDoc(doc(db, "leagueTeams", m.teamAId)),
             getDoc(doc(db, "leagueTeams", m.teamBId)),
           ]);
-          const names = (snap: any) =>
+          // Keep the uid and Playon ID with each name: that is what makes a
+          // player's runs land on their own profile instead of a loose string.
+          const squad = (snap: any): Person[] =>
             snap.exists() && Array.isArray(snap.data().players)
-              ? snap.data().players.map((p: any) => p.name).filter(Boolean)
+              ? snap.data().players
+                  .filter((p: any) => p?.name)
+                  .map((p: any) => ({ name: p.name, uid: p.uid, playonId: p.playonId }))
               : [];
-          setTeamPlayers({ [m.teamAId]: names(aSnap), [m.teamBId]: names(bSnap) });
+          const sqA = squad(aSnap), sqB = squad(bSnap);
+          setTeamSquads({ [m.teamAId]: sqA, [m.teamBId]: sqB });
+          setTeamPlayers({ [m.teamAId]: sqA.map((p) => p.name), [m.teamBId]: sqB.map((p) => p.name) });
+          // Everyone is in the XI until the host says otherwise.
+          setXi({ [m.teamAId]: sqA.map((p) => p.name), [m.teamBId]: sqB.map((p) => p.name) });
         } else {
-          setTeamPlayers({});
+          // Quick match: the squads live on the match itself. Each player who
+          // was added with a phone number carries a uid, so their runs and
+          // wickets land on that one PlayOn profile.
+          const quick = (list: any): Person[] =>
+            Array.isArray(list)
+              ? list
+                  .filter((p: any) => p?.name)
+                  .map((p: any) => ({ name: p.name, uid: p.uid || undefined, playonId: p.playonId || undefined }))
+              : [];
+          const sqA = quick(m.teamAPlayers), sqB = quick(m.teamBPlayers);
+          setTeamSquads({ teamA: sqA, teamB: sqB });
+          setTeamPlayers({ teamA: sqA.map((p) => p.name), teamB: sqB.map((p) => p.name) });
+          setXi({ teamA: sqA.map((p) => p.name), teamB: sqB.map((p) => p.name) });
         }
 
         const sSnap = await getDoc(doc(db, "matchScoring", matchId));
+        if (sSnap.exists() && sSnap.data().statsApplied === true) statsAppliedRef.current = true;
         if (sSnap.exists() && sSnap.data().status && sSnap.data().status !== "setup") {
           setSc(JSON.parse(JSON.stringify(sSnap.data(), (_, v) => v === undefined ? null : v)) as ScoreState);
         }
@@ -333,18 +503,76 @@ export default function CricketScorer() {
     setSc(next);
     if (!matchId || !match) return;
     try {
-      await setDoc(doc(db, "matchScoring", matchId), { ...next, leagueId: match.leagueId, matchId, updatedAt: serverTimestamp() }, { merge: true });
-      const summary = next.status === "completed" ? next.result || "" : `${next.battingTeamName} ${next.runs}/${next.wickets} (${oversStr(next.balls)})`;
-      await updateDoc(doc(db, "leagueMatches", matchId), {
-        status: next.status === "completed" ? "completed" : "live",
-        liveSummary: summary,
-        ...(next.status === "completed" ? { result: next.result } : {}),
-      });
+      // statsApplied is dropped from the state blob: clone() turns undefined
+      // into null, which would wipe the flag on every later save.
+      const { statsApplied: _flag, ...rest } = next as ScoreState & { statsApplied?: boolean };
+      await setDoc(
+        doc(db, "matchScoring", matchId),
+        {
+          ...rest,
+          ...(statsAppliedRef.current ? { statsApplied: true } : {}),
+          leagueId: match.leagueId, matchId, updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
+      await updateDoc(doc(db, "leagueMatches", matchId), cardFields(next, match));
+
+      // Match just finished — credit every linked player, exactly once.
+      if (next.status === "completed" && !statsAppliedRef.current) {
+        statsAppliedRef.current = true;   // set first, so a second save cannot race in
+        try {
+          await applyPlayerStats(next);
+          await setDoc(
+            doc(db, "matchScoring", matchId),
+            { statsApplied: true, statsAppliedAt: serverTimestamp() },
+            { merge: true },
+          );
+        } catch (e) {
+          statsAppliedRef.current = false;  // let the next save try again
+          console.error("apply player stats", e);
+        }
+      }
     } catch (e) { console.error("persist score", e); }
   }, [matchId, match]);
 
   const commit = (next: ScoreState) => { if (sc) historyRef.current.push(JSON.stringify(sc)); persist(next); };
   const undo   = () => { const prev = historyRef.current.pop(); if (!prev) { Alert.alert("Nothing to undo"); return; } persist(JSON.parse(prev)); setPromptName(""); setPendingExtra(null); };
+
+  // Matches a typed or tapped name back to the squad so the uid travels with it.
+  const personFor = useCallback((teamId: string, raw: string): Person => {
+    const name = (raw || "").trim();
+    const found = (teamSquads[teamId] || []).find(
+      (p) => p.name.trim().toLowerCase() === name.toLowerCase()
+    );
+    return found ? { name: found.name, uid: found.uid, playonId: found.playonId } : { name };
+  }, [teamSquads]);
+
+  /** XI of a team, falling back to the whole squad when no XI was picked. */
+  const xiOf = useCallback(
+    (teamId: string) => (xi[teamId]?.length ? xi[teamId] : (teamPlayers[teamId] || [])),
+    [xi, teamPlayers]
+  );
+
+  const toggleXi = (teamId: string, name: string) =>
+    setXi((prev) => {
+      const list = prev[teamId] || [];
+      return {
+        ...prev,
+        [teamId]: list.includes(name) ? list.filter((n) => n !== name) : [...list, name],
+      };
+    });
+
+  // Batters who have not come in yet, and bowlers already used (reusable).
+  const availableBatters = () => {
+    if (!sc) return [];
+    const used = new Set(sc.battingCard.map((b) => b.name));
+    return (sc.playingXI?.[sc.battingTeamId] || xiOf(sc.battingTeamId)).filter((n) => !used.has(n));
+  };
+  const availableBowlers = () => {
+    if (!sc) return [];
+    const current = sc.bowlingCard[sc.currentBowlerIdx]?.name;
+    return (sc.playingXI?.[sc.bowlingTeamId] || xiOf(sc.bowlingTeamId)).filter((n) => n !== current);
+  };
 
   // ── Core helpers ──────────────────────────────────────────────────────────
   const swapIdx = (n: ScoreState) => { const t = n.strikerCardIdx; n.strikerCardIdx = n.nonStrikerCardIdx; n.nonStrikerCardIdx = t; };
@@ -355,9 +583,18 @@ export default function CricketScorer() {
       next.target = next.runs + 1; next.status = "innings_break";
     } else {
       next.status = "completed";
-      if (next.target != null && next.runs >= next.target) { const left = next.maxWickets - next.wickets; next.result = `${next.battingTeamName} won by ${left} wicket${left === 1 ? "" : "s"}`; }
-      else if (next.target != null && next.runs === next.target - 1) { next.result = "Match tied"; }
-      else { const by = (next.target ?? 1) - 1 - next.runs; next.result = `${next.bowlingTeamName} won by ${by} run${by === 1 ? "" : "s"}`; }
+      if (next.target != null && next.runs >= next.target) {
+        const left = next.maxWickets - next.wickets;
+        next.result = `${next.battingTeamName} won by ${left} wicket${left === 1 ? "" : "s"}`;
+        next.winnerTeamName = next.battingTeamName;
+      } else if (next.target != null && next.runs === next.target - 1) {
+        next.result = "Match tied";
+        next.winnerTeamName = null;
+      } else {
+        const by = (next.target ?? 1) - 1 - next.runs;
+        next.result = `${next.bowlingTeamName} won by ${by} run${by === 1 ? "" : "s"}`;
+        next.winnerTeamName = next.bowlingTeamName;
+      }
     }
   };
 
@@ -456,7 +693,7 @@ export default function CricketScorer() {
   const submitNewBatsman = () => {
     if (!promptName.trim() || !sc) { Alert.alert("Name", "Enter the new batsman's name."); return; }
     const next = clone(sc);
-    next.battingCard.push(newBat(promptName.trim()));
+    next.battingCard.push(newBat(personFor(next.battingTeamId, promptName)));
     next.strikerCardIdx = next.battingCard.length - 1;
     next.pendingBatsman = false;
     setPromptName(""); commit(next);
@@ -467,7 +704,7 @@ export default function CricketScorer() {
     const next = clone(sc);
     const idx = next.bowlingCard.findIndex(b => b.name === promptName.trim());
     if (idx >= 0) next.currentBowlerIdx = idx;
-    else { next.bowlingCard.push(newBowl(promptName.trim())); next.currentBowlerIdx = next.bowlingCard.length - 1; }
+    else { next.bowlingCard.push(newBowl(personFor(next.bowlingTeamId, promptName))); next.currentBowlerIdx = next.bowlingCard.length - 1; }
     next.pendingBowler = false;
     setPromptName(""); commit(next);
   };
@@ -486,24 +723,28 @@ export default function CricketScorer() {
   const startInnings1 = () => {
     const ov = Number(overs);
     if (!ov || ov < 1)                               return Alert.alert("Overs",   "Enter overs per side.");
+    if (!tossWinner || !tossChoice)                  return Alert.alert("Toss",    "Toss kisne jeeta aur kya chuna, dono batao.");
     if (!firstBatId)                                 return Alert.alert("Team",    "Pick which team bats first.");
     if (!striker.trim() || !nonStriker.trim())       return Alert.alert("Batsmen", "Enter both opening batsmen.");
     if (striker.trim() === nonStriker.trim())        return Alert.alert("Batsmen", "The two batsmen must be different.");
     if (!bowlerName.trim())                          return Alert.alert("Bowler",  "Enter the opening bowler.");
     const bowlId = otherTeamId(firstBatId);
-    const maxW   = Math.max(1, (teamPlayers[firstBatId]?.length || 11) - 1);
+    const maxW   = Math.max(1, (xiOf(firstBatId).length || 11) - 1);
     const next: ScoreState = {
       oversLimit: ov, status: "live", innings: 1,
       battingTeamId: firstBatId, battingTeamName: teamName(firstBatId),
       bowlingTeamId: bowlId,     bowlingTeamName: teamName(bowlId),
       runs: 0, wickets: 0, balls: 0,
       extras: { wides: 0, noballs: 0, byes: 0, legbyes: 0 },
-      battingCard: [newBat(striker.trim()), newBat(nonStriker.trim())],
-      bowlingCard: [newBowl(bowlerName.trim())],
+      battingCard: [newBat(personFor(firstBatId, striker)), newBat(personFor(firstBatId, nonStriker))],
+      bowlingCard: [newBowl(personFor(bowlId, bowlerName))],
       strikerCardIdx: 0, nonStrikerCardIdx: 1, currentBowlerIdx: 0,
       bowlerOverConceded: 0, timeline: [],
-      toss: `${teamName(firstBatId)} elected to bat`,
-      target: null, innings1: null, result: null, maxWickets: maxW,
+      toss: `${teamName(tossWinner)} won the toss and chose to ${tossChoice}`,
+      tossWinnerId: tossWinner,
+      tossDecision: tossChoice as "bat" | "bowl",
+      playingXI: { [firstBatId]: xiOf(firstBatId), [bowlId]: xiOf(bowlId) },
+      target: null, innings1: null, result: null, winnerTeamName: null, maxWickets: maxW,
       pendingBatsman: false, pendingBowler: false,
     };
     clearSetup(); historyRef.current = []; commit(next);
@@ -520,11 +761,11 @@ export default function CricketScorer() {
     next.bowlingTeamId   = sc.battingTeamId; next.bowlingTeamName  = sc.battingTeamName;
     next.runs = 0; next.wickets = 0; next.balls = 0;
     next.extras = { wides: 0, noballs: 0, byes: 0, legbyes: 0 };
-    next.battingCard = [newBat(striker.trim()), newBat(nonStriker.trim())];
-    next.bowlingCard = [newBowl(bowlerName.trim())];
+    next.battingCard = [newBat(personFor(sc.bowlingTeamId, striker)), newBat(personFor(sc.bowlingTeamId, nonStriker))];
+    next.bowlingCard = [newBowl(personFor(sc.battingTeamId, bowlerName))];
     next.strikerCardIdx = 0; next.nonStrikerCardIdx = 1; next.currentBowlerIdx = 0;
     next.bowlerOverConceded = 0; next.timeline = [];
-    next.maxWickets = Math.max(1, (teamPlayers[sc.bowlingTeamId]?.length || 11) - 1);
+    next.maxWickets = Math.max(1, ((sc.playingXI?.[sc.bowlingTeamId] || xiOf(sc.bowlingTeamId)).length || 11) - 1);
     next.pendingBatsman = false; next.pendingBowler = false;
     clearSetup(); historyRef.current = []; commit(next);
   };
@@ -706,21 +947,109 @@ export default function CricketScorer() {
               <TextInput style={sp.input} value={overs} onChangeText={setOvers} placeholder="e.g. 10" placeholderTextColor="rgba(255,255,255,0.25)" keyboardType="number-pad" />
             </View>
 
-            {/* Team bats first */}
+            {/* Toss — this is what the Info tab shows */}
             <View style={sp.section}>
-              <Text style={sp.secLabel}>BATS FIRST</Text>
+              <Text style={sp.secLabel}>TOSS WON BY</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {[teamAId, teamBId].map(tid => (
-                  <TouchableOpacity key={tid} style={[s.teamPick, firstBatId === tid && s.teamPickActive]} onPress={() => setFirstBatId(tid)} activeOpacity={0.8}>
-                    <Text style={[s.teamPickTxt, firstBatId === tid && { color: "#fff" }]}>{teamName(tid)}</Text>
+                  <TouchableOpacity
+                    key={tid}
+                    style={[s.teamPick, tossWinner === tid && s.teamPickActive]}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setTossWinner(tid);
+                      if (tossChoice) setFirstBatId(tossChoice === "bat" ? tid : otherTeamId(tid));
+                    }}
+                  >
+                    <Text style={[s.teamPickTxt, tossWinner === tid && { color: "#fff" }]}>{teamName(tid)}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
+
+              <Text style={[sp.secLabel, { marginTop: 12 }]}>AND CHOSE TO</Text>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                {(["bat", "bowl"] as const).map(ch => (
+                  <TouchableOpacity
+                    key={ch}
+                    style={[s.teamPick, tossChoice === ch && s.teamPickActive]}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setTossChoice(ch);
+                      if (tossWinner) setFirstBatId(ch === "bat" ? tossWinner : otherTeamId(tossWinner));
+                    }}
+                  >
+                    <Text style={[s.teamPickTxt, tossChoice === ch && { color: "#fff" }]}>
+                      {ch === "bat" ? "Bat" : "Bowl"}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {!!firstBatId && !!tossWinner && !!tossChoice && (
+                <Text style={s.tossLine}>{teamName(firstBatId)} bats first</Text>
+              )}
             </View>
 
-            <NamePick label="Striker (opener)"      value={striker}    onChange={setStriker}    players={teamPlayers[firstBatId] || []} />
-            <NamePick label="Non-striker (opener)"   value={nonStriker} onChange={setNonStriker} players={teamPlayers[firstBatId] || []} />
-            <NamePick label="Opening bowler"         value={bowlerName} onChange={setBowlerName} players={firstBatId ? (teamPlayers[otherTeamId(firstBatId)] || []) : []} />
+            {/* Playing XI — tap to leave someone out */}
+            {[teamAId, teamBId].map(tid => {
+              const squad = teamPlayers[tid] || [];
+              if (squad.length === 0) return null;
+              const picked = xi[tid] || [];
+              const open = openXi === tid;
+              return (
+                <View key={tid} style={sp.section}>
+                  <TouchableOpacity
+                    style={s.xiHead}
+                    activeOpacity={0.8}
+                    onPress={() => setOpenXi(open ? null : tid)}
+                  >
+                    <Text style={sp.secLabel}>PLAYING XI · {teamName(tid).toUpperCase()}</Text>
+                    <Text style={s.xiCount}>{picked.length}/{squad.length}</Text>
+                    <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color="rgba(255,255,255,0.45)" />
+                  </TouchableOpacity>
+
+                  {open && (
+                    <>
+                      <View style={sp.chips}>
+                        {squad.map(n => {
+                          const on = picked.includes(n);
+                          return (
+                            <TouchableOpacity
+                              key={n}
+                              style={[sp.chip, on && sp.chipActive]}
+                              activeOpacity={0.75}
+                              onPress={() => toggleXi(tid, n)}
+                            >
+                              {on && <Ionicons name="checkmark" size={11} color="#fff" />}
+                              <Text style={[sp.chipTxt, on && { color: "#fff" }]}>{n}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                      <View style={s.xiBtns}>
+                        <TouchableOpacity onPress={() => setXi(prev => ({ ...prev, [tid]: squad }))}>
+                          <Text style={s.xiBtnTxt}>Select all</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setXi(prev => ({ ...prev, [tid]: [] }))}>
+                          <Text style={s.xiBtnTxt}>Clear</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </>
+                  )}
+                </View>
+              );
+            })}
+
+            {(teamPlayers[teamAId]?.length || 0) === 0 && (
+              <Text style={s.xiNote}>
+                Is match ke liye koi squad nahi mili, to naam haath se likhne padenge.
+                Squad league ke Teams wale hisse me jodo — tab stats players ki profile me chadhengi.
+              </Text>
+            )}
+
+            <NamePick label="Striker (opener)"      value={striker}    onChange={setStriker}    players={firstBatId ? xiOf(firstBatId) : []} />
+            <NamePick label="Non-striker (opener)"   value={nonStriker} onChange={setNonStriker} players={firstBatId ? xiOf(firstBatId) : []} />
+            <NamePick label="Opening bowler"         value={bowlerName} onChange={setBowlerName} players={firstBatId ? xiOf(otherTeamId(firstBatId)) : []} />
 
             <TouchableOpacity style={s.primaryBtn} onPress={startInnings1}>
               <Ionicons name="play" size={18} color="#fff" />
@@ -738,9 +1067,9 @@ export default function CricketScorer() {
               <View style={s.targetBadge}><Text style={s.targetBadgeTxt}>Target: {sc.target}</Text></View>
             </LinearGradient>
             <Text style={s.setupTitle}>{sc.bowlingTeamName} to chase</Text>
-            <NamePick label="Striker"        value={striker}    onChange={setStriker}    players={teamPlayers[sc.bowlingTeamId] || []} />
-            <NamePick label="Non-striker"    value={nonStriker} onChange={setNonStriker} players={teamPlayers[sc.bowlingTeamId] || []} />
-            <NamePick label="Opening bowler" value={bowlerName} onChange={setBowlerName} players={teamPlayers[sc.battingTeamId] || []} />
+            <NamePick label="Striker"        value={striker}    onChange={setStriker}    players={sc.playingXI?.[sc.bowlingTeamId] || xiOf(sc.bowlingTeamId)} />
+            <NamePick label="Non-striker"    value={nonStriker} onChange={setNonStriker} players={sc.playingXI?.[sc.bowlingTeamId] || xiOf(sc.bowlingTeamId)} />
+            <NamePick label="Opening bowler" value={bowlerName} onChange={setBowlerName} players={sc.playingXI?.[sc.battingTeamId] || xiOf(sc.battingTeamId)} />
             <TouchableOpacity style={s.primaryBtn} onPress={startInnings2}>
               <Ionicons name="play" size={18} color="#fff" />
               <Text style={s.primaryBtnTxt}>Start 2nd Innings</Text>
@@ -774,8 +1103,8 @@ export default function CricketScorer() {
             <View style={{ flexDirection: "row", flex: 1 }}>
               <InfoPanel />
               <View style={{ flex: 1, flexDirection: "column", padding: 16, gap: 10 }}>
-                {sc.pendingBatsman && <PendingPrompt title="Wicket! New batsman" icon="person-add-outline" iconColor={RED} players={teamPlayers[sc.battingTeamId] || []} value={promptName} onChange={setPromptName} onSubmit={submitNewBatsman} cta="Send batsman in" onUndo={undo} />}
-                {sc.pendingBowler && !sc.pendingBatsman && <PendingPrompt title="Over complete — next bowler" icon="swap-horizontal-outline" iconColor={AMBER} players={teamPlayers[sc.bowlingTeamId] || []} value={promptName} onChange={setPromptName} onSubmit={submitNewBowler} cta="Set bowler" onUndo={undo} />}
+                {sc.pendingBatsman && <PendingPrompt title="Wicket! New batsman" icon="person-add-outline" iconColor={RED} players={availableBatters()} value={promptName} onChange={setPromptName} onSubmit={submitNewBatsman} cta="Send batsman in" onUndo={undo} />}
+                {sc.pendingBowler && !sc.pendingBatsman && <PendingPrompt title="Over complete — next bowler" icon="swap-horizontal-outline" iconColor={AMBER} players={availableBowlers()} value={promptName} onChange={setPromptName} onSubmit={submitNewBowler} cta="Set bowler" onUndo={undo} />}
                 {!sc.pendingBatsman && !sc.pendingBowler && (
                   <View style={{ flex: 1, flexDirection: "column", gap: 10 }}>
                     {showCard ? (
@@ -792,8 +1121,8 @@ export default function CricketScorer() {
             // MOBILE: stacked
             <View>
               <InfoPanel />
-              {sc.pendingBatsman && <PendingPrompt title="Wicket! New batsman" icon="person-add-outline" iconColor={RED} players={teamPlayers[sc.battingTeamId] || []} value={promptName} onChange={setPromptName} onSubmit={submitNewBatsman} cta="Send batsman in" onUndo={undo} />}
-              {sc.pendingBowler && !sc.pendingBatsman && <PendingPrompt title="Over complete — next bowler" icon="swap-horizontal-outline" iconColor={AMBER} players={teamPlayers[sc.bowlingTeamId] || []} value={promptName} onChange={setPromptName} onSubmit={submitNewBowler} cta="Set bowler" onUndo={undo} />}
+              {sc.pendingBatsman && <PendingPrompt title="Wicket! New batsman" icon="person-add-outline" iconColor={RED} players={availableBatters()} value={promptName} onChange={setPromptName} onSubmit={submitNewBatsman} cta="Send batsman in" onUndo={undo} />}
+              {sc.pendingBowler && !sc.pendingBatsman && <PendingPrompt title="Over complete — next bowler" icon="swap-horizontal-outline" iconColor={AMBER} players={availableBowlers()} value={promptName} onChange={setPromptName} onSubmit={submitNewBowler} cta="Set bowler" onUndo={undo} />}
               {!sc.pendingBatsman && !sc.pendingBowler && (
                 showCard
                   ? <><BattingCard card={sc.battingCard} title="Batting" /><BowlingCard card={sc.bowlingCard} title="Bowling" /></>
@@ -821,6 +1150,13 @@ const s = StyleSheet.create({
   cardToggleTxt:{ fontSize: 11, fontWeight: "700", color: "#4ade80" },
 
   // Setup
+  tossLine:     { fontSize: 12, color: GREEN, fontWeight: "700", marginTop: 10 },
+  xiHead:       { flexDirection: "row", alignItems: "center", gap: 8 },
+  xiCount:      { marginLeft: "auto", fontSize: 11, fontWeight: "700", color: "rgba(255,255,255,0.55)" },
+  xiBtns:       { flexDirection: "row", gap: 16, marginTop: 10 },
+  xiBtnTxt:     { fontSize: 11.5, fontWeight: "700", color: GREEN },
+  xiNote:       { fontSize: 11.5, color: "rgba(255,255,255,0.4)", lineHeight: 17, paddingHorizontal: 4, marginBottom: 10 },
+
   setupWrap:    { padding: 12 },
   setupTitle:   { fontSize: 20, fontWeight: "900", color: "#fff", marginBottom: 4, letterSpacing: -0.5 },
   setupSub:     { fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 14 },

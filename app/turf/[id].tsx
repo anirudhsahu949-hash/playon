@@ -453,7 +453,7 @@ export default function TurfDetails() {
   const [specialPrices, setSpecialPrices] = useState<any[]>([]);
 
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [bookingMode,  setBookingMode]  = useState<BookingMode>("flexible");
+  const [bookingMode,  setBookingMode]  = useState<BookingMode>("quick");
   const [bookingType,  setBookingType]  = useState<BookingType>("advance");
 
   const [flexStart,   setFlexStart]   = useState<number | null>(null);
@@ -546,6 +546,7 @@ useEffect(() => {
 }, [id]);
 
 const [showBilling, setShowBilling] = useState(false);
+const [showSlots,   setShowSlots]   = useState(false);
  
 // ── Price Details modal ──
 const [showPriceInfo, setShowPriceInfo] = useState(false);
@@ -1656,6 +1657,25 @@ const advanceAmount = useMemo(() => {
   removePromo();
 }
 
+// Step back, not all the way out: the billing sheet's X and the hardware
+// back button return to the slot sheet with the date still chosen.
+// Leaving the sheet throws the slot away. Keeping it looked harmless —
+// the bar still read "6 – 7 PM" — but the player had walked out of the
+// booking, and the slot could be gone by the time they came back: a tap
+// on Book and then Next would have sent a stale time to the bill. Only
+// the X and the back button come through here; Next does not, because
+// that is going forward and the slot has to survive it.
+function closeSlots() {
+  setShowSlots(false);
+  clearSelection();
+}
+
+function backToSlots() {
+  setShowBilling(false);
+  removePromo();          // the amount may change with a different slot
+  setShowSlots(true);
+}
+
 function requestCloseBilling() {
   if (loading) {
     Alert.alert(
@@ -1668,8 +1688,7 @@ function requestCloseBilling() {
     );
     return;
   }
-  setShowBilling(false);
-  removePromo();
+  backToSlots();
 }
 
   function openMap() {
@@ -1872,26 +1891,35 @@ function requestCloseBilling() {
             ))}
           </View>
 
-{/* Location + distance (left)  |  View Location pill (right) */}
+{/* Where it is — the address gets the whole line ───────────────────────
+    The View Location pill used to sit beside it and squeezed the address
+    into about half the card, so "Near Chitra Talkies, Rajapeth" came out
+    as "Near Chitra Tal…". That line is how a player decides whether this
+    turf is the one near them, so it is the last thing that should be
+    cut. The pill drops to the row below and shares it with the distance,
+    which is short enough to leave room. */}
 <View style={styles.locationBlock}>
-  <View style={{ flex: 1 }}>
-    <View style={styles.locRow}>
-      <Ionicons name="location" size={15} color="#16A34A" />
-      <Text style={styles.location} numberOfLines={1}>{turf.location}</Text>
-    </View>
-    {distance && (
+  <View style={styles.locRow}>
+    <Ionicons name="location" size={15} color="#16A34A" style={{ marginTop: 1 }} />
+    <Text style={styles.location} numberOfLines={2}>{turf.location}</Text>
+  </View>
+
+  <View style={styles.locActions}>
+    {distance ? (
       <View style={styles.distRow}>
         <Ionicons name="navigate" size={12} color="#16A34A" />
         <Text style={styles.distTxt}>{distance} away</Text>
       </View>
+    ) : (
+      <View style={{ flex: 1 }} />
     )}
-  </View>
 
-  <TouchableOpacity style={styles.locationBtn} onPress={openMap} activeOpacity={0.85}>
-    <Ionicons name="map-outline" size={16} color="#16A34A" />
-    <Text style={styles.locationBtnText}>View Location</Text>
-    <Ionicons name="chevron-forward" size={15} color="#16A34A" />
-  </TouchableOpacity>
+    <TouchableOpacity style={styles.locationBtn} onPress={openMap} activeOpacity={0.85}>
+      <Ionicons name="map-outline" size={15} color="#16A34A" />
+      <Text style={styles.locationBtnText}>View Location</Text>
+      <Ionicons name="chevron-forward" size={14} color="#16A34A" />
+    </TouchableOpacity>
+  </View>
 </View>
 
            {/* Price cards — tap to open full price details */}
@@ -2137,13 +2165,105 @@ function requestCloseBilling() {
           </View>
         )}
 
-              {showOnline && (<>
-        {/* ── ONE card: Book your slot = date + time ── */}
-        <View style={styles.section}>
-          <View style={tp.bookHead}>
-            <Text style={styles.sectionTitle}>Book your slot</Text>
-            <Text style={tp.monthTxt}>{selectedDate.toLocaleDateString("en-US", { month: "long" })}</Text>
+        
+        <View style={{ height: 130 }} />
+      </ScrollView>
+
+          {/* ── Bottom Bar: Phone Only (always visible) ── */}
+      {!showOnline && showCall && (
+        <View style={[styles.bottomWrapper, { paddingBottom: insets.bottom }]}>
+          <View style={styles.bottomBar}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bottomLabel}>Booking</Text>
+              <Text style={[styles.bottomAmount, { fontSize: 17 }]}>By phone only</Text>
+            </View>
+            <TouchableOpacity style={[styles.bookBtn, { flexDirection: "row", gap: 8 }]} onPress={callTurf}>
+              <Ionicons name="call" size={16} color="#fff" />
+              <Text style={styles.bookBtnText}>Call to book</Text>
+            </TouchableOpacity>
           </View>
+        </View>
+      )}
+
+      {/* ── Bottom Bar: Online / Both ──────────────────────────────────────
+          It used to appear only once a slot was picked, which meant a player
+          landing on this screen had nothing to press and had to scroll past
+          the photo, the prices, the offer and the facilities to find the
+          date strip. The dates now live in a sheet, so this bar is here from
+          the first moment and is the way in: it shows the advance at rest,
+          and the real figures once something is chosen. ────────────────── */}
+      {showOnline && (() => {
+        const hourlyFrom = Math.min(
+          ...[Number(turf?.dayPrice || 0), Number(turf?.nightPrice || 0)].filter((v) => v > 0),
+        );
+        const hasHourly = Number.isFinite(hourlyFrom) && hourlyFrom > 0;
+        return (
+        <View style={[styles.bottomWrapper, { paddingBottom: insets.bottom }]}>
+          <View style={styles.bottomBar}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.bottomLabel}>
+                {hasValidSelection ? "Advance booking amount" : "Advance to book"}
+              </Text>
+              <Text style={styles.bottomAmount}>
+                ₹{hasValidSelection ? advanceAmount : Number(turf?.bookingPrice || 0)}
+              </Text>
+              <Text style={styles.bottomRemaining} numberOfLines={1}>
+                {hasValidSelection
+                  ? `${selectedTimeLabel} · ${durationLabel}` +
+                    (durationMinutes / 60 > ADVANCE_THRESHOLD_HOURS ? " · Extended booking" : "")
+                  : hasHourly
+                    ? `₹${hourlyFrom}/hr onwards · pick your slot`
+                    : "Pick a date and slot"}
+              </Text>
+            </View>
+            {showCall && (
+              <TouchableOpacity style={styles.callIconBtn} onPress={callTurf} activeOpacity={0.85}>
+                <Ionicons name="call" size={20} color="#15803D" />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.bookBtn} onPress={() => setShowSlots(true)}>
+              <Text style={styles.bookBtnText}>Book</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        );
+      })()}
+
+
+
+
+
+{/* ── Slot sheet — step 1 of the booking, the page's old section ──────
+    Back from the billing sheet comes here rather than all the way out to
+    the page, so a player who wants to change the time does not lose the
+    date they already picked. ─────────────────────────────────────────── */}
+{/* One Modal, two steps. Slots and the bill used to be two sheets: the
+    first slid away, then the second slid up, and the player watched the
+    screen bounce for no reason. Sharing one Modal keeps the sheet where
+    it is and swaps only what is inside it. */}
+<Modal
+  visible={showSlots || showBilling}
+  transparent
+  animationType="slide"
+  statusBarTranslucent
+  onRequestClose={() => (showBilling ? requestCloseBilling() : closeSlots())}
+>
+  {!showBilling ? (
+  <View style={sl.backdrop}>
+    <View style={[sl.sheet, { paddingBottom: insets.bottom + 6 }]}>
+      <View style={sl.grab} />
+
+      <View style={sl.head}>
+        <Text style={styles.sectionTitle}>Book your slot</Text>
+        <Text style={[tp.monthTxt, { marginLeft: "auto", marginRight: 10 }]}>
+          {selectedDate.toLocaleDateString("en-US", { month: "long" })}
+        </Text>
+        <TouchableOpacity style={sl.x} onPress={closeSlots} hitSlop={8}>
+          <Ionicons name="close" size={16} color="#6B7280" />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
           <FlatList
             horizontal data={days} keyExtractor={(item) => item.toDateString()}
             showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateList}
@@ -2449,68 +2569,38 @@ function requestCloseBilling() {
               })()}
             </View>
           )}
-        </View>
-
-        {/* ── Booking Summary ── */}
-                </>)}
-        
-        <View style={{ height: 130 }} />
+        <View style={{ height: 8 }} />
       </ScrollView>
 
-          {/* ── Bottom Bar: Phone Only (always visible) ── */}
-      {!showOnline && showCall && (
-        <View style={[styles.bottomWrapper, { paddingBottom: insets.bottom }]}>
-          <View style={styles.bottomBar}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bottomLabel}>Booking</Text>
-              <Text style={[styles.bottomAmount, { fontSize: 17 }]}>By phone only</Text>
-            </View>
-            <TouchableOpacity style={[styles.bookBtn, { flexDirection: "row", gap: 8 }]} onPress={callTurf}>
-              <Ionicons name="call" size={16} color="#fff" />
-              <Text style={styles.bookBtnText}>Call to book</Text>
-            </TouchableOpacity>
-          </View>
+      <View style={sl.payBar}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.bottomLabel}>
+            {hasValidSelection ? "Advance booking amount" : "Advance to book"}
+          </Text>
+          <Text style={styles.bottomAmount}>
+            ₹{hasValidSelection ? advanceAmount : Number(turf?.bookingPrice || 0)}
+          </Text>
+          <Text style={styles.bottomRemaining} numberOfLines={1}>
+            {hasValidSelection
+              ? `${durationLabel} · ₹${offerTotal} total`
+              : "Choose a date and a time to continue"}
+          </Text>
         </View>
-      )}
-
-      {/* ── Bottom Bar: Online / Both (shows when slot selected) ── */}
-      {showOnline && hasValidSelection && (
-        <View style={[styles.bottomWrapper, { paddingBottom: insets.bottom }]}>
-          <View style={styles.bottomBar}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bottomLabel}>Advance booking amount</Text>
-              <Text style={styles.bottomAmount}>₹{advanceAmount}</Text>
-              <Text style={styles.bottomRemaining}>
-                {selectedTimeLabel} · {durationLabel}
-                {durationMinutes / 60 > ADVANCE_THRESHOLD_HOURS && " · Extended booking"}
-              </Text>
-            </View>
-            {showCall && (
-              <TouchableOpacity style={styles.callIconBtn} onPress={callTurf} activeOpacity={0.85}>
-                <Ionicons name="call" size={20} color="#15803D" />
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={styles.bookBtn}
-              onPress={() => { if (!validateSelection(true)) return; setShowBilling(true); }}
-            >
-              <Text style={styles.bookBtnText}>Book Now</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-
-
-
-
-<Modal
-  visible={showBilling}
-  transparent
-  animationType="slide"
-   onRequestClose={requestCloseBilling}
-  
->
+        <TouchableOpacity
+          style={[styles.bookBtn, !hasValidSelection && sl.bookOff]}
+          disabled={!hasValidSelection}
+          onPress={() => {
+            if (!validateSelection(true)) return;
+            setShowSlots(false);
+            setShowBilling(true);
+          }}
+        >
+          <Text style={styles.bookBtnText}>Next</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </View>
+  ) : (
   <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" }}>
     <View style={{ backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: "90%", paddingHorizontal: 20, paddingTop: 12, paddingBottom: kbHeight > 0 ? 12 + (Platform.OS === "ios" ? kbHeight : 0) : insets.bottom + 16 }}>
       <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 }} />
@@ -2524,8 +2614,10 @@ function requestCloseBilling() {
         {/* 1 · Header */}
         <View style={bs.header}>
           <Text style={bs.title}>Confirm booking</Text>
-          <TouchableOpacity style={bs.closeBtn} onPress={requestCloseBilling} accessibilityLabel="Close" hitSlop={8}>
-            <Ionicons name="close" size={18} color="#4B5563" />
+          {/* Back, not close: this is step 2 of the sheet now, and it
+              returns to the slots with the date still chosen. */}
+          <TouchableOpacity style={bs.closeBtn} onPress={requestCloseBilling} accessibilityLabel="Back to slots" hitSlop={8}>
+            <Ionicons name="arrow-back" size={18} color="#4B5563" />
           </TouchableOpacity>
         </View>
 
@@ -2806,6 +2898,7 @@ function requestCloseBilling() {
       )}
     </View>
   </View>
+  )}
 </Modal>
 
 <Modal
@@ -3124,13 +3217,14 @@ sportIconCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#ff
   priceHintRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   priceHintTxt: { flex: 1, fontSize: 11.5, fontWeight: "700", color: "#16A34A" },
 
-location:        { color: "#111827", fontSize: 14, fontWeight: "700", flexShrink: 1 },
-locationBlock:   { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 15, gap: 10 },
-locRow:          { flexDirection: "row", alignItems: "center", gap: 4 },
-distRow:         { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+location:        { flex: 1, minWidth: 0, color: "#111827", fontSize: 14, fontWeight: "700", lineHeight: 19 },
+locationBlock:   { marginTop: 15 },
+locRow:          { flexDirection: "row", alignItems: "flex-start", gap: 4 },
+locActions:      { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8 },
+distRow:         { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
 distTxt:         { color: "#16A34A", fontSize: 12, fontWeight: "600" },
-locationBtn:     { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F0FDF4", borderWidth: 1.5, borderColor: "#86EFAC", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-locationBtnText: { color: "#16A34A", fontWeight: "800", fontSize: 13 },
+locationBtn:     { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#F0FDF4", borderWidth: 1.5, borderColor: "#86EFAC", paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999 },
+locationBtnText: { color: "#16A34A", fontWeight: "800", fontSize: 12.5 },
 
   // facilities
   facilitiesWrap:      { marginTop: 18 },
@@ -3324,12 +3418,12 @@ bottomBar: {
   borderTopWidth: 1,
   borderTopColor: "#F0F0F0",
 },
-  bottomLabel:     { color: "#9CA3AF", fontSize: 10, fontWeight: "800", textTransform: "uppercase" },
-  bottomAmount:    { marginTop: 3, color: "#111111", fontSize: 23, fontWeight: "900" },
-  bottomRemaining: { marginTop: 2, fontSize: 8, color: "#9CA3AF", fontWeight: "600" },
+  bottomLabel:     { color: "#9CA3AF", fontSize: 10, fontWeight: "700", textTransform: "uppercase" },
+  bottomAmount:    { marginTop: 3, color: "#111111", fontSize: 22, fontWeight: "800" },
+  bottomRemaining: { marginTop: 2, fontSize: 11, color: "#9CA3AF", fontWeight: "500" },
   bookBtn:         { backgroundColor: "#16A34A", paddingHorizontal: 22, paddingVertical: 10.5, borderRadius: 13, minWidth: 100, alignItems: "center", justifyContent: "center", },
   bookBtnLoading:  { opacity: 0.7 },
-  bookBtnText:     { color: "#FFFFFF", fontWeight: "900", fontSize: 15 },
+  bookBtnText:     { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
 
   // mini billing strip
 miniStrip: {
@@ -3426,6 +3520,17 @@ const tp = StyleSheet.create({
   bookHead:     { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   monthTxt:     { fontSize: 12, fontWeight: "700", color: "#9CA3AF" },
   stepDivider:  { height: 1, backgroundColor: "#F1F3F6", marginTop: 14 },
+});
+
+// ── Slot sheet (step 1: date + time) ──
+const sl = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: "88%", paddingHorizontal: 16, paddingTop: 12 },
+  grab:     { width: 44, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 14 },
+  head:     { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, marginBottom: 2 },
+  x:        { width: 30, height: 30, borderRadius: 15, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
+  payBar:   { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: -16, marginTop: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6, borderTopWidth: 1, borderTopColor: "#F0F0F0" },
+  bookOff:  { backgroundColor: "#D1D5DB" },
 });
 
 // ── Booking sheet (Confirm booking) ──

@@ -81,9 +81,8 @@ function getCategoriesForSport(sport: string): Category[] {
 type PlayerRow = {
   uid:         string;
   displayName: string;
-  playonId:    string;
+  city:        string;
   sports:      string[];
-  playerRole:  string;
   stats:       Record<string, number>;
   // computed display value
   displayValue: number;
@@ -150,7 +149,7 @@ export default function StatsScreen() {
       const cat = activeCategory;
       let q = query(
         collection(db, "playerProfiles"),
-        where("isExpired", "==", false),
+        where("isPublic", "==", true),
         limit(LIMIT * 3) // over-fetch since we filter + sort client-side
       );
 
@@ -180,10 +179,9 @@ export default function StatsScreen() {
 
           return {
             uid:          d.id,
-            displayName:  data.displayName || data.playonId || "Unknown",
-            playonId:     data.playonId    || "",
+            displayName:  data.displayName || "Unknown",
+            city:         data.city        || "",
             sports:       data.sports      || [],
-            playerRole:   data.playerRole  || "",
             stats,
             displayValue,
             displayUnit:  cat.unit,
@@ -228,35 +226,27 @@ export default function StatsScreen() {
         const term = text.trim().toLowerCase().replace(/^@/, "");
         const end  = term.slice(0, -1) + String.fromCharCode(term.charCodeAt(term.length - 1) + 1);
 
-        const [byName, byId] = await Promise.all([
-          getDocs(query(
-            collection(db, "playerProfiles"),
-            where("displayNameLower", ">=", term),
-            where("displayNameLower", "<",  end),
-            limit(10)
-          )),
-          getDocs(query(
-            collection(db, "playerProfiles"),
-            where("playonId", ">=", term),
-            where("playonId", "<",  end),
-            limit(10)
-          )),
-        ]);
+        const byName = await getDocs(query(
+          collection(db, "playerProfiles"),
+          where("displayNameLower", ">=", term),
+          where("displayNameLower", "<",  end),
+          limit(10)
+        ));
 
         const seen = new Set<string>();
         const results: PlayerRow[] = [];
-        for (const snap of [...byName.docs, ...byId.docs]) {
+        for (const snap of byName.docs) {
           if (seen.has(snap.id)) continue;
           seen.add(snap.id);
           const data  = snap.data();
+          if (data.isPublic === false || data.claimedBy) continue;
           const stats = data.stats || {};
           const sport = primarySport(data.sports || []);
           results.push({
             uid:          snap.id,
-            displayName:  data.displayName || data.playonId || "Unknown",
-            playonId:     data.playonId    || "",
+            displayName:  data.displayName || "Unknown",
+            city:         data.city        || "",
             sports:       data.sports      || [],
-            playerRole:   data.playerRole  || "",
             stats,
             displayValue: mvpPoints(stats, sport),
             displayUnit:  "pts",
@@ -302,7 +292,7 @@ export default function StatsScreen() {
             style={s.searchInput}
             value={search}
             onChangeText={onSearchChange}
-            placeholder="Search player by name or @id"
+            placeholder="Search player by name"
             placeholderTextColor="#9CA3AF"
             autoCapitalize="none"
             autoCorrect={false}
@@ -453,9 +443,7 @@ export default function StatsScreen() {
                       )}
                     </View>
                     <Text style={s.playerSub} numberOfLines={1}>
-                      {player.playonId ? `@${player.playonId}` : ""}
-                      {player.playonId && sport ? " · " : ""}
-                      {sport}
+                      {[player.city, sport].filter(Boolean).join(" · ")}
                     </Text>
                   </View>
 

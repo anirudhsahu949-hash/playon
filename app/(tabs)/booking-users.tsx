@@ -8,7 +8,8 @@ import {
   StatusBar,
   RefreshControl,
   Platform,
-  
+  Animated,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,11 +23,14 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { db, auth } from "../../firebaseConfig";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 
 const PAGE_SIZE = 50;
+
+// One page per tab, laid side by side inside a paging ScrollView.
+const SCREEN_W = Dimensions.get("window").width;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Booking = {
@@ -170,6 +174,12 @@ const TABS = [
 ];
 type TabKey = "today" | "upcoming" | "past" | "cancelled" | "all";
 
+// The tab bar pads 4px on each side, so a tab is this wide. The underline is
+// 60% of that, centred, and it slides with the pages rather than jumping.
+const TAB_W   = (SCREEN_W - 8) / TABS.length;
+const UNDER_W = TAB_W * 0.6;
+const UNDER_X = 4 + (TAB_W - UNDER_W) / 2;
+
 // ─── Booking Card ─────────────────────────────────────────────────────────────
 const BookingCard = ({ item, router }: { item: Booking; router: any }) => {
   const cfg       = getCfg(item.derivedStatus);
@@ -257,8 +267,9 @@ const BookingCard = ({ item, router }: { item: Booking; router: any }) => {
 };
 
 // ─── Tab Page ─────────────────────────────────────────────────────────────────
-const TabPage = ({ data, tabKey, refreshing, onRefresh, router }: {
-  data: Booking[]; tabKey: TabKey; refreshing: boolean; onRefresh: () => void; router: any;
+const TabPage = ({ data, tabKey, refreshing, onRefresh, router, onGoTab, upcomingCount }: {
+  data: Booking[]; tabKey: TabKey; refreshing: boolean; onRefresh: () => void;
+  router: any; onGoTab: (i: number) => void; upcomingCount: number;
 }) => {
   const isAllTab = tabKey === "all";
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -270,13 +281,34 @@ const TabPage = ({ data, tabKey, refreshing, onRefresh, router }: {
     setVisibleCount(prev => Math.min(prev + PAGE_SIZE, data.length + PAGE_SIZE));
   }, [data.length]);
 
-  const emptyMsg = () => {
-    if (tabKey === "today")     return "No bookings for today.& next day booking show in upcoming";
-    if (tabKey === "upcoming")  return "You have no upcoming bookings.";
-    if (tabKey === "past")      return "No bookings in the last 7 days.";
-    if (tabKey === "cancelled") return "No cancelled bookings.";
-    return "No bookings yet.";
-  };
+  // An empty tab used to be a grey outline and two words on a white screen.
+  // Each one now says what it is waiting for and offers the one thing worth
+  // doing from there — and when today is empty but something is booked for
+  // later, it says so instead of reading like there is nothing at all.
+  const findATurf = () => router.push("/(tabs)/explore");
+  const emptyCfg: { icon: any; title: string; sub: string; cta?: string; onPress?: () => void } =
+    tabKey === "today"
+      ? (upcomingCount > 0
+          ? { icon: "calendar-clear-outline", title: "Nothing booked today",
+              sub: `You have ${upcomingCount} booking${upcomingCount === 1 ? "" : "s"} coming up.`,
+              cta: "See upcoming", onPress: () => onGoTab(1) }
+          : { icon: "calendar-clear-outline", title: "Nothing booked today",
+              sub: "Pick a turf and a slot — it takes about a minute.",
+              cta: "Find a turf", onPress: findATurf })
+    : tabKey === "upcoming"
+      ? { icon: "time-outline", title: "No upcoming bookings",
+          sub: "Your next game shows up here the moment you book it.",
+          cta: "Find a turf", onPress: findATurf }
+    : tabKey === "past"
+      ? { icon: "checkmark-done-outline", title: "Nothing in the last 7 days",
+          sub: "This tab keeps the past week. Everything older stays in All.",
+          cta: "Open All", onPress: () => onGoTab(4) }
+    : tabKey === "cancelled"
+      ? { icon: "close-circle-outline", title: "No cancelled bookings",
+          sub: "Anything you cancel will be listed here." }
+      : { icon: "calendar-outline", title: "No bookings yet",
+          sub: "Book your first turf and it will appear here.",
+          cta: "Find a turf", onPress: findATurf };
 
   const countLabel = useMemo(() => {
     let label = `${data.length} ${data.length === 1 ? "booking" : "bookings"}`;
@@ -293,12 +325,22 @@ const TabPage = ({ data, tabKey, refreshing, onRefresh, router }: {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[s.listContent, visibleData.length === 0 && s.listContentEmpty]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#0B1220" />}
-      ListHeaderComponent={<Text style={s.resultCount}>{countLabel}</Text>}
+      ListHeaderComponent={
+        visibleData.length === 0 ? null : <Text style={s.resultCount}>{countLabel}</Text>
+      }
       ListEmptyComponent={
         <View style={s.empty}>
-          <Ionicons name="calendar-outline" size={52} color="#D1D5DB" />
-          <Text style={s.emptyTitle}>No bookings</Text>
-          <Text style={s.emptySub}>{emptyMsg()}</Text>
+          <View style={s.emptyIcon}>
+            <Ionicons name={emptyCfg.icon} size={30} color="#15803D" />
+          </View>
+          <Text style={s.emptyTitle}>{emptyCfg.title}</Text>
+          <Text style={s.emptySub}>{emptyCfg.sub}</Text>
+          {!!emptyCfg.cta && (
+            <TouchableOpacity style={s.emptyBtn} onPress={emptyCfg.onPress} activeOpacity={0.85}>
+              <Text style={s.emptyBtnTxt}>{emptyCfg.cta}</Text>
+              <Ionicons name="arrow-forward" size={15} color="#fff" />
+            </TouchableOpacity>
+          )}
         </View>
       }
       ListFooterComponent={
@@ -336,6 +378,12 @@ export default function UserBookings() {
     });
     return unsub;
   }, []);
+
+  // Reload every time this tab is opened, so a booking made a minute ago
+  // shows without pulling down to refresh.
+  useFocusEffect(useCallback(() => {
+    if (auth.currentUser) fetchBookings(auth.currentUser.uid);
+  }, []));
 
   const fetchBookings = async (uid: string) => {
     try {
@@ -402,15 +450,58 @@ export default function UserBookings() {
     all:       prepared,
   }), [prepared]);
 
-  const stats = useMemo(() => ({
-    today:    tabData.today.length,
-    upcoming: tabData.upcoming.length,
-  }), [tabData]);
+  // ── Paging ────────────────────────────────────────────────────
+  // The five tabs are five pages in one horizontal paging ScrollView, so the
+  // page follows the finger and settles by itself — the platform does the
+  // animation, and the vertical lists inside keep their own scroll and their
+  // pull-to-refresh without any gesture of ours competing for the touch.
+  const pagerRef = useRef<any>(null);
+  const scrollX  = useRef(new Animated.Value(0)).current;
+
+  // Tapping a tab two or three along scrolls through the pages in between.
+  // Without this flag the scroll listener would light up every tab it passes,
+  // so the labels would flicker on the way. The underline still travels — it
+  // follows the scroll, not the state.
+  const settling = useRef(false);
 
   const goToTab = useCallback((index: number) => {
+    settling.current = true;
+    tabRef.current = index;
     setActiveTab(index);
-    // pagerRef.current?.setPage(index); // ← REMOVED - not needed without PagerView
+    pagerRef.current?.scrollTo({ x: index * SCREEN_W, animated: true });
   }, []);
+
+  // The label and the underline follow the page as it moves, not after it
+  // lands, so the bar never lags behind the finger. The transform runs on the
+  // native driver; the listener only calls setState when the page actually
+  // changes, so it is one render per tab, not one per frame.
+  const tabRef = useRef(activeTab);
+  const onPagerScroll = useMemo(
+    () => Animated.event(
+      [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+      {
+        useNativeDriver: true,
+        listener: (e: any) => {
+          const i = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
+          if (settling.current) {
+            if (i === tabRef.current) settling.current = false;
+            return;
+          }
+          if (i !== tabRef.current && i >= 0 && i < TABS.length) {
+            tabRef.current = i;
+            setActiveTab(i);
+          }
+        },
+      },
+    ),
+    [scrollX],
+  );
+
+  const underlineX = scrollX.interpolate({
+    inputRange:  [0, SCREEN_W],
+    outputRange: [UNDER_X, UNDER_X + TAB_W],
+    extrapolate: "extend",
+  });
 
   const TAB_KEYS: TabKey[] = ["today", "upcoming", "past", "cancelled", "all"];
 
@@ -427,21 +518,8 @@ export default function UserBookings() {
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
 
       {/* Header */}
-       <View style={[s.header, { paddingTop: insets.top + 14 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle}>All Bookings</Text>
-          <Text style={s.headerSub}>Your complete booking history</Text>
-        </View>
-        <View style={s.pillRow}>
-          <View style={s.pill}>
-            <Text style={s.pillNum}>{stats.today}</Text>
-            <Text style={s.pillLabel}>Today</Text>
-          </View>
-          <View style={s.pill}>
-            <Text style={s.pillNum}>{stats.upcoming}</Text>
-            <Text style={s.pillLabel}>Soon</Text>
-          </View>
-        </View>
+      <View style={[s.header, { paddingTop: insets.top + 14 }]}>
+        <Text style={s.headerTitle}>Bookings</Text>
       </View>
 
       {/* Tab bar */}
@@ -451,24 +529,48 @@ export default function UserBookings() {
           return (
             <TouchableOpacity key={tab.key} style={s.tabItem} onPress={() => goToTab(index)} activeOpacity={0.7}>
               <Text style={[s.tabTxt, active && s.tabTxtActive]}>{tab.label}</Text>
-              {active && <View style={s.tabUnderline} />}
             </TouchableOpacity>
           );
         })}
+        <Animated.View style={[s.tabUnderline, { transform: [{ translateX: underlineX }] }]} />
       </View>
 
-      {/* Tab content - show only active tab (no swipe on web) */}
-      <View style={{ flex: 1 }}>
+      {/* Tab content — one page per tab, swipe or tap to move between them */}
+      <Animated.ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        // A touch quicker to settle than the platform default. "fast" is the
+        // only step RN offers above normal, so this is as light as the change
+        // gets — the page still glides, it just stops dawdling at the end.
+        decelerationRate="fast"
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onPagerScroll}
+        onMomentumScrollEnd={e => {
+          // Whatever happened on the way, this is where the page actually is.
+          const i = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
+          settling.current = false;
+          if (i !== tabRef.current && i >= 0 && i < TABS.length) {
+            tabRef.current = i;
+            setActiveTab(i);
+          }
+        }}
+        style={{ flex: 1 }}
+      >
         {TAB_KEYS.map((key, index) => (
-          <View key={key} style={{ display: activeTab === index ? "flex" : "none", flex: 1 }}>
+          <View key={key} style={{ width: SCREEN_W }}>
             <TabPage
               data={tabData[key]} tabKey={key}
               refreshing={refreshing && activeTab === index}
               onRefresh={onRefresh} router={router}
+              onGoTab={goToTab}
+              upcomingCount={tabData.upcoming.length}
             />
           </View>
         ))}
-      </View>
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -489,16 +591,11 @@ header: {
 },
 
   headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1220", letterSpacing: -0.3 },
-  headerSub:   { fontSize: 13, color: "#9CA3AF", marginTop: 2 },
-  pillRow:     { flexDirection: "row", gap: 8 },
-  pill:        { backgroundColor: "#F5F6FA", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7, alignItems: "center", minWidth: 52 },
-  pillNum:     { fontSize: 16, fontWeight: "800", color: "#0B1220" },
-  pillLabel:   { fontSize: 10, fontWeight: "600", color: "#9CA3AF", marginTop: 1 },
   tabBar:      { flexDirection: "row", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#F0F0F0", paddingHorizontal: 4 },
   tabItem:     { flex: 1, alignItems: "center", paddingVertical: 12, position: "relative" },
   tabTxt:      { fontSize: 12, fontWeight: "600", color: "#9CA3AF" },
   tabTxtActive:{ color: "#0B1220", fontWeight: "800" },
-  tabUnderline:{ position: "absolute", bottom: 0, left: "15%", right: "15%", height: 2.5, backgroundColor: "#0B1220", borderRadius: 99 },
+  tabUnderline:{ position: "absolute", bottom: 0, left: 0, width: UNDER_W, height: 2.5, backgroundColor: "#0B1220", borderRadius: 99 },
   resultCount: { fontSize: 11, fontWeight: "600", color: "#9CA3AF", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6, textTransform: "uppercase", letterSpacing: 0.6 },
   card:        { backgroundColor: "#fff", borderRadius: 16, marginHorizontal: 16, marginBottom: 10, padding: 16, shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 },
   cardTop:     { flexDirection: "row", alignItems: "flex-start" },
@@ -520,7 +617,10 @@ header: {
   loadMoreTxt: { fontSize: 14, fontWeight: "700", color: "#0B1220" },
   endTag:      { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 20, paddingBottom: 32 },
   endTagTxt:   { fontSize: 12, color: "#9CA3AF", fontWeight: "500" },
-  empty:       { alignItems: "center", paddingTop: 80, paddingHorizontal: 40 },
-  emptyTitle:  { fontSize: 18, fontWeight: "700", color: "#374151", marginTop: 16 },
-  emptySub:    { fontSize: 14, color: "#9CA3AF", textAlign: "center", marginTop: 6, lineHeight: 21 },
+  empty:       { alignItems: "center", paddingTop: 64, paddingHorizontal: 36 },
+  emptyIcon:   { width: 68, height: 68, borderRadius: 34, backgroundColor: "#ECFDF5", alignItems: "center", justifyContent: "center" },
+  emptyTitle:  { fontSize: 17, fontWeight: "800", color: "#0B1220", marginTop: 16 },
+  emptySub:    { fontSize: 13.5, color: "#6B7280", textAlign: "center", marginTop: 6, lineHeight: 20 },
+  emptyBtn:    { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 20, height: 44, paddingHorizontal: 20, borderRadius: 14, backgroundColor: "#15803D" },
+  emptyBtnTxt: { fontSize: 14, fontWeight: "800", color: "#fff" },
 });

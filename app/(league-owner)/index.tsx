@@ -1,5 +1,5 @@
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert,
   useWindowDimensions, SafeAreaView, StatusBar, Platform,
 } from "react-native";
 import { useState, useCallback, useEffect } from "react";
@@ -25,7 +25,7 @@ const MAX_W      = 1140;
 
 const STATUS_CFG: Record<string, { label: string; color: string; bg: string }> = {
   registration_open: { label: "UPCOMING",  color: "#2563EB", bg: "#EFF6FF" },
-  ongoing:           { label: "LIVE",      color: GREEN,     bg: "#F0FDF4" },
+  ongoing:           { label: "ONGOING",     color: GREEN,     bg: "#F0FDF4" },
   completed:         { label: "COMPLETED", color: MUTED,     bg: "#F3F4F6" },
 };
 
@@ -56,7 +56,7 @@ type MatchLite = {
 const LEAGUE_FILTERS = ["all", "ongoing", "registration_open", "completed"] as const;
 type LeagueFilter = typeof LEAGUE_FILTERS[number];
 const FILTER_LABEL: Record<LeagueFilter, string> = {
-  all: "All", ongoing: "Live", registration_open: "Upcoming", completed: "Completed",
+  all: "All", ongoing: "Ongoing", registration_open: "Upcoming", completed: "Completed",
 };
 
 export default function LeagueOwnerDashboard() {
@@ -108,34 +108,46 @@ export default function LeagueOwnerDashboard() {
   // ── Live teams + matches across the owner's leagues (for aggregate stats) ──
   useEffect(() => {
     if (leagues.length === 0) { setTeams([]); setMatches([]); return; }
-    const leagueIds = leagues.slice(0, 10).map((l) => l.id); // Firestore 'in' caps at 10
+    // Firestore 'in' takes 30 ids at most; one listener per chunk.
+    const allIds = leagues.map((l) => l.id);
+    const chunks: string[][] = [];
+    for (let i = 0; i < allIds.length; i += 30) chunks.push(allIds.slice(i, i + 30));
+    const teamParts: any[][] = [];
+    const matchParts: any[][] = [];
 
-    const unsubTeams = onSnapshot(
-      query(collection(db, "leagueTeams"), where("leagueId", "in", leagueIds)),
-      (snap) => setTeams(snap.docs.map((d) => {
-        const t = d.data();
-        return {
-          id: d.id, leagueId: t.leagueId,
-          playerCount: Number(t.playerCount || (Array.isArray(t.players) ? t.players.length : 0)),
-        };
-      })),
-      (e) => console.error("teams listener", e)
-    );
+    const unsubs = chunks.flatMap((leagueIds, ci) => [
+      onSnapshot(
+        query(collection(db, "leagueTeams"), where("leagueId", "in", leagueIds)),
+        (snap) => {
+          teamParts[ci] = snap.docs.map((d) => {
+            const t = d.data();
+            return {
+              id: d.id, leagueId: t.leagueId,
+              playerCount: Number(t.playerCount || (Array.isArray(t.players) ? t.players.length : 0)),
+            };
+          });
+          setTeams(teamParts.flat());
+        },
+        (e) => console.error("teams listener", e)
+      ),
+      onSnapshot(
+        query(collection(db, "leagueMatches"), where("leagueId", "in", leagueIds)),
+        (snap) => {
+          matchParts[ci] = snap.docs.map((d) => {
+            const m = d.data();
+            return {
+              id: d.id, leagueId: m.leagueId,
+              teamAName: m.teamAName || "Team A", teamBName: m.teamBName || "Team B",
+              date: m.date || "", startTime: m.startTime || "", status: m.status || "scheduled",
+            };
+          });
+          setMatches(matchParts.flat());
+        },
+        (e) => console.error("matches listener", e)
+      ),
+    ]);
 
-    const unsubMatches = onSnapshot(
-      query(collection(db, "leagueMatches"), where("leagueId", "in", leagueIds)),
-      (snap) => setMatches(snap.docs.map((d) => {
-        const m = d.data();
-        return {
-          id: d.id, leagueId: m.leagueId,
-          teamAName: m.teamAName || "Team A", teamBName: m.teamBName || "Team B",
-          date: m.date || "", startTime: m.startTime || "", status: m.status || "scheduled",
-        };
-      })),
-      (e) => console.error("matches listener", e)
-    );
-
-    return () => { unsubTeams(); unsubMatches(); };
+    return () => unsubs.forEach((u) => u());
   }, [leagues.map((l) => l.id).join(",")]);
 
   // ── Derived stats ────────────────────────────────────────────────────────
@@ -155,11 +167,18 @@ export default function LeagueOwnerDashboard() {
 
   const filteredLeagues = filter === "all" ? leagues : leagues.filter((l) => l.status === filter);
 
-  const goCreate   = () => router.push("/(league-owner)/create-league");
-  const goManage = (id: string) => router.push({ pathname: "/(league-owner)/league-manage", params: { id } } as any);
-  const goTeams    = () => router.push("/(league-owner)/teams" as any);
-  const goPlayers  = () => router.push("/(league-owner)/players" as any);
-  const goSettings = () => router.push("/(league-owner)/settings" as any);
+  // Create / manage use the shared league screens in (playon-pro).
+  const goCreate   = () => router.push({ pathname: "/(playon-pro)/create-league", params: { hostType: "managed" } } as any);
+  const goManage   = (id: string) => router.push({ pathname: "/(playon-pro)/league-manage", params: { id } } as any);
+  // Teams, players and rules live inside each league: open the most active one.
+  const firstLeague = leagues[0]?.id || null;
+  const needLeague = () => Alert.alert("No league yet", "Create a league first, then add teams and players to it.");
+  const goTeams    = () => (firstLeague ? goManage(firstLeague) : needLeague());
+  const goPlayers  = () => (firstLeague ? goManage(firstLeague) : needLeague());
+  const goSettings = () => (firstLeague
+    ? router.push({ pathname: "/(playon-pro)/create-league", params: { id: firstLeague } } as any)
+    : needLeague());
+  const ownerInitials = (ownerName || "League Owner").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const handleLogout = async () => {
   try {
     await signOut(auth);
@@ -170,24 +189,11 @@ export default function LeagueOwnerDashboard() {
 };
 
 if (loading) {
-return (
-  <SafeAreaView style={s.safe}>
-    <ScrollView
-      style={s.root}
-      contentContainerStyle={{
-        paddingHorizontal: isWide ? 24 : 14,
-        paddingTop: topPad,
-        paddingBottom: 40,
-        alignItems: "center",
-      }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={{ width: "100%", maxWidth: isWide ? MAX_W : undefined }}>
-        {/* ...everything else stays exactly as you have it... */}
-      </View>
-    </ScrollView>
-  </SafeAreaView>
-);
+  return (
+    <SafeAreaView style={[s.safe, { alignItems: "center", justifyContent: "center" }]}>
+      <ActivityIndicator color={PRIMARY} size="large" />
+    </SafeAreaView>
+  );
 }
 
  return (
@@ -214,15 +220,21 @@ return (
               </View>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <TouchableOpacity style={s.iconBtn}>
+              <TouchableOpacity style={s.iconBtn} onPress={() => router.push("/notification/user-notification" as any)}>
                 <Ionicons name="notifications-outline" size={20} color={DARK} />
-                <View style={s.bellBadge}><Text style={s.bellBadgeTxt}>3</Text></View>
               </TouchableOpacity>
-              <TouchableOpacity style={s.profilePill} onPress={goSettings} activeOpacity={0.8}>
-                <View style={s.profileAvatar}><Text style={s.profileAvatarTxt}>LO</Text></View>
+              <TouchableOpacity
+                style={s.profilePill}
+                activeOpacity={0.8}
+                onPress={() => Alert.alert(ownerName || "League owner", "", [
+                  { text: "Log out", style: "destructive", onPress: handleLogout },
+                  { text: "Cancel", style: "cancel" },
+                ])}
+              >
+                <View style={s.profileAvatar}><Text style={s.profileAvatarTxt}>{ownerInitials}</Text></View>
                 <View>
-                  <Text style={s.profileName}>League Owner</Text>
-                  <Text style={s.profileSub}>Owner</Text>
+                  <Text style={s.profileName}>{ownerName || "League Owner"}</Text>
+                  <Text style={s.profileSub}>League owner</Text>
                 </View>
                 <Ionicons name="chevron-down" size={14} color={MUTED} />
               </TouchableOpacity>

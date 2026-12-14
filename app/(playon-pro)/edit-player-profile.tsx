@@ -22,22 +22,12 @@ import { Ionicons } from "@expo/vector-icons";
 // =======================================================
 // ✏️ EDIT PLAYER PROFILE  (app/(playon-pro)/edit-player-profile.tsx)
 //
-// Edits playerProfiles/{uid} — all league identity fields.
-// Also syncs displayName back to users/{uid} so both docs
-// stay in sync.
-//
-// Fields:
+// Edits playerProfiles/{uid}: only what other players see.
 //   Display name   → playerProfiles + users
-//   Bio            → playerProfiles
-//   Age            → playerProfiles
+//   City           → playerProfiles
 //   Sports (chips) → playerProfiles  (first = primary)
-//   Player role    → playerProfiles  (sport-specific)
-//   Batting hand   → playerProfiles  (cricket only)
-//   Bowling style  → playerProfiles  (cricket only)
 //   Public profile → playerProfiles  (isPublic toggle)
-//
-// Locked (cannot change here):
-//   @PlayonID      → set once at creation, permanent
+// Phone stays private in users/{uid}; it is never shown here.
 // =======================================================
 
 const GREEN  = "#16A34A";
@@ -46,49 +36,8 @@ const DARK   = "#0B1220";
 
 // ── Sport / role config ───────────────────────────────────────────────────────
 const SPORTS_LIST = [
-  "Cricket", "Football", "Badminton",
-  "Basketball", "Volleyball", "Pickleball",
-  "Tennis", "Table Tennis",
-];
-
-const SPORT_ROLES: Record<string, { label: string; value: string }[]> = {
-  Cricket:    [
-    { label: "Batsman",       value: "batsman"    },
-    { label: "Bowler",        value: "bowler"     },
-    { label: "All-Rounder",   value: "allrounder" },
-    { label: "Wicket Keeper", value: "keeper"     },
-  ],
-  Football:   [
-    { label: "Goalkeeper",  value: "goalkeeper"  },
-    { label: "Defender",    value: "defender"    },
-    { label: "Midfielder",  value: "midfielder"  },
-    { label: "Forward",     value: "forward"     },
-  ],
-  Badminton:  [
-    { label: "Singles", value: "singles" },
-    { label: "Doubles", value: "doubles" },
-    { label: "Mixed",   value: "mixed"   },
-  ],
-  Basketball: [
-    { label: "Point Guard",    value: "pg" },
-    { label: "Shooting Guard", value: "sg" },
-    { label: "Small Forward",  value: "sf" },
-    { label: "Power Forward",  value: "pf" },
-    { label: "Center",         value: "c"  },
-  ],
-  Volleyball: [
-    { label: "Setter",  value: "setter"  },
-    { label: "Libero",  value: "libero"  },
-    { label: "Spiker",  value: "spiker"  },
-    { label: "Blocker", value: "blocker" },
-  ],
-};
-
-const BATTING_HANDS  = ["Right Hand", "Left Hand"];
-const BOWLING_STYLES = [
-  "Right Arm Fast", "Right Arm Medium", "Right Arm Spin",
-  "Left Arm Fast",  "Left Arm Medium",  "Left Arm Spin",
-  "Does Not Bowl",
+  "Cricket", "Football", "Badminton", "Pickleball", "Swimming",
+  "Basketball", "Volleyball", "Tennis", "Table Tennis",
 ];
 
 function initials(name: string) {
@@ -103,19 +52,12 @@ export default function EditPlayerProfile() {
   const [saving,  setSaving]  = useState(false);
 
   // Profile fields
-  const [playonId,      setPlayonId]      = useState("");   // read-only display
   const [displayName,   setDisplayName]   = useState("");
-  const [bio,           setBio]           = useState("");
-  const [age,           setAge]           = useState("");
+  const [city,          setCity]          = useState("");
   const [selectedSports,setSelectedSports]= useState<string[]>([]);
-  const [playerRole,    setPlayerRole]    = useState("");
-  const [battingHand,   setBattingHand]   = useState("");
-  const [bowlingStyle,  setBowlingStyle]  = useState("");
   const [isPublic,      setIsPublic]      = useState(true);
 
   const primary   = selectedSports[0] || "";
-  const isCricket = primary === "Cricket";
-  const roles     = SPORT_ROLES[primary] || [];
 
   // ── Load ──────────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -124,19 +66,14 @@ export default function EditPlayerProfile() {
     try {
       const snap = await getDoc(doc(db, "playerProfiles", uid));
       if (!snap.exists()) {
-        Alert.alert("No profile", "Create a Playon ID first.");
+        Alert.alert("No profile", "Open your player profile once, then try again.");
         router.back();
         return;
       }
       const d = snap.data();
-      setPlayonId(d.playonId     || "");
       setDisplayName(d.displayName || "");
-      setBio(d.bio               || "");
-      setAge(d.age ? String(d.age) : "");
+      setCity(d.city || "");
       setSelectedSports(Array.isArray(d.sports) ? d.sports : []);
-      setPlayerRole(d.playerRole  || "");
-      setBattingHand(d.battingHand || "");
-      setBowlingStyle(d.bowlingStyle || "");
       setIsPublic(d.isPublic !== false); // default public
     } catch (e) {
       console.error("load profile", e);
@@ -154,8 +91,6 @@ export default function EditPlayerProfile() {
       const next = prev.includes(sp)
         ? prev.filter((x) => x !== sp)
         : [...prev, sp];
-      // reset role when primary sport changes
-      if (next[0] !== prev[0]) setPlayerRole("");
       return next;
     });
   };
@@ -167,9 +102,6 @@ export default function EditPlayerProfile() {
     }
     if (selectedSports.length === 0) {
       Alert.alert("Sport required", "Select at least one sport."); return false;
-    }
-    if (age && (isNaN(Number(age)) || Number(age) < 5 || Number(age) > 80)) {
-      Alert.alert("Invalid age", "Age must be between 5 and 80."); return false;
     }
     return true;
   };
@@ -188,12 +120,8 @@ export default function EditPlayerProfile() {
       await updateDoc(doc(db, "playerProfiles", uid), {
         displayName:      cleanName,
         displayNameLower: cleanName.toLowerCase(),
-        bio:              bio.trim(),
-        age:              age ? Number(age) : null,
+        city:             city.trim(),
         sports:           selectedSports,
-        playerRole:       playerRole  || null,
-        battingHand:      battingHand || null,
-        bowlingStyle:     bowlingStyle || null,
         isPublic,
         updatedAt:        serverTimestamp(),
       });
@@ -236,6 +164,7 @@ export default function EditPlayerProfile() {
         <Text style={s.topTitle}>Edit Profile</Text>
         {/* Save shortcut in header */}
         <TouchableOpacity
+          collapsable={false}
           onPress={handleSave}
           disabled={saving}
           style={[s.headerSaveBtn, saving && { opacity: 0.5 }]}
@@ -257,12 +186,6 @@ export default function EditPlayerProfile() {
           <View style={s.avatar}>
             <Text style={s.avatarTxt}>{initials(displayName || "?")}</Text>
           </View>
-          <View style={s.playonIdBadge}>
-            <Text style={s.playonIdAt}>@</Text>
-            <Text style={s.playonIdTxt}>{playonId}</Text>
-            <Ionicons name="lock-closed" size={11} color="#9CA3AF" />
-          </View>
-          <Text style={s.lockedHint}>@PlayonID cannot be changed</Text>
         </View>
 
         {/* ════════════════════════════════ */}
@@ -289,33 +212,15 @@ export default function EditPlayerProfile() {
 
           <Divider />
 
-          {/* Bio */}
-          <FieldRow label="Bio" icon="document-text-outline">
+          {/* City */}
+          <FieldRow label="City" icon="location-outline">
             <TextInput
-              style={[s.fieldInput, s.fieldInputMulti]}
-              value={bio}
-              onChangeText={setBio}
-              placeholder="e.g. Right arm fast · Amravati · 5 yrs playing"
+              style={s.fieldInput}
+              value={city}
+              onChangeText={setCity}
+              placeholder="e.g. Amravati"
               placeholderTextColor="#9CA3AF"
-              multiline
-              maxLength={120}
-              textAlignVertical="top"
-            />
-            <Text style={s.charCount}>{bio.length}/120</Text>
-          </FieldRow>
-
-          <Divider />
-
-          {/* Age */}
-          <FieldRow label="Age" icon="calendar-outline">
-            <TextInput
-              style={[s.fieldInput, { width: 80 }]}
-              value={age}
-              onChangeText={(v) => setAge(v.replace(/[^0-9]/g, ""))}
-              placeholder="e.g. 22"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="numeric"
-              maxLength={2}
+              maxLength={40}
             />
           </FieldRow>
         </View>
@@ -348,81 +253,10 @@ export default function EditPlayerProfile() {
           {selectedSports.length > 0 && (
             <Text style={s.primaryHint}>
               Primary sport: <Text style={{ color: GREEN, fontWeight: "700" }}>{primary}</Text>
-              {" — stats and role are based on this"}
+              {" — your stats card shows this sport"}
             </Text>
           )}
         </View>
-
-        {/* ════════════════════════════════ */}
-        {/* SECTION 3 — Role                */}
-        {/* ════════════════════════════════ */}
-        {roles.length > 0 && (
-          <>
-            <SectionLabel label={`Your role in ${primary}`} />
-            <View style={s.card}>
-              <View style={s.chipsWrap}>
-                {roles.map((r) => {
-                  const active = playerRole === r.value;
-                  return (
-                    <TouchableOpacity
-                      key={r.value}
-                      style={[s.chip, active && s.chipActive]}
-                      onPress={() => setPlayerRole(active ? "" : r.value)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>{r.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </>
-        )}
-
-        {/* ════════════════════════════════ */}
-        {/* SECTION 4 — Cricket sub-fields  */}
-        {/* ════════════════════════════════ */}
-        {isCricket && (
-          <>
-            <SectionLabel label="Batting hand" />
-            <View style={s.card}>
-              <View style={s.chipsWrap}>
-                {BATTING_HANDS.map((h) => {
-                  const active = battingHand === h;
-                  return (
-                    <TouchableOpacity
-                      key={h}
-                      style={[s.chip, active && s.chipActive]}
-                      onPress={() => setBattingHand(active ? "" : h)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>{h}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            <SectionLabel label="Bowling style" />
-            <View style={s.card}>
-              <View style={s.chipsWrap}>
-                {BOWLING_STYLES.map((bs) => {
-                  const active = bowlingStyle === bs;
-                  return (
-                    <TouchableOpacity
-                      key={bs}
-                      style={[s.chip, active && s.chipActive]}
-                      onPress={() => setBowlingStyle(active ? "" : bs)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>{bs}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </>
-        )}
 
         {/* ════════════════════════════════ */}
         {/* SECTION 5 — Privacy             */}
@@ -454,6 +288,7 @@ export default function EditPlayerProfile() {
         {/* ════════════════════════════════ */}
         <View style={s.btnWrap}>
           <TouchableOpacity
+            collapsable={false}
             style={[s.saveBtn, saving && { opacity: 0.6 }]}
             onPress={handleSave}
             disabled={saving}
@@ -545,15 +380,6 @@ const s = StyleSheet.create({
     borderWidth: 3, borderColor: "#EDE9FE", marginBottom: 10,
   },
   avatarTxt: { color: "#fff", fontWeight: "900", fontSize: 26 },
-  playonIdBadge: {
-    flexDirection: "row", alignItems: "center", gap: 3,
-    backgroundColor: "#F3F4F6", borderRadius: 20,
-    paddingHorizontal: 12, paddingVertical: 5,
-  },
-  playonIdAt:  { fontSize: 13, fontWeight: "700", color: "#9CA3AF" },
-  playonIdTxt: { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  lockedHint:  { fontSize: 11, color: "#9CA3AF", marginTop: 4 },
-
   // Section label
   sectionLabelWrap: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 6 },
   sectionLabel:     { fontSize: 11, fontWeight: "700", color: "#9CA3AF", letterSpacing: 0.6 },
@@ -576,8 +402,6 @@ const s = StyleSheet.create({
   fieldRowLeft: { width: 22, paddingTop: 2 },
   fieldLabel:   { fontSize: 11, fontWeight: "700", color: "#9CA3AF", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 4 },
   fieldInput:   { fontSize: 15, color: DARK, fontWeight: "500", paddingVertical: 0, paddingHorizontal: 0 },
-  fieldInputMulti: { minHeight: 64, lineHeight: 22 },
-  charCount:    { fontSize: 11, color: "#9CA3AF", textAlign: "right", marginTop: 4 },
 
   divider: { height: 1, backgroundColor: "#F3F4F6", marginVertical: 2 },
 

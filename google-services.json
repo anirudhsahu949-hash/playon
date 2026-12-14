@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "465570382852-16svorfav78r21hnnn3m8n2pt3vf2nsm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playonnew.app",
+            "certificate_hash": "4b305c4455c7313cfe805cb3c7470aa21c24df71"
+          }
+        },
+        {
           "client_id": "465570382852-5dq60omn8fmmo87edv70icn3nin1lcjg.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -30,6 +38,13 @@
             {
               "client_id": "465570382852-5dq60omn8fmmo87edv70icn3nin1lcjg.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "465570382852-7e8ujrmb1r81keettu0idjsolmflrduv.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.playonnew.app"
+              }
             }
           ]
         }

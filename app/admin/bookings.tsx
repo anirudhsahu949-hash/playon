@@ -13,11 +13,11 @@ import AdminNavBar from "./adminavabar";
 import { auth } from "../../firebaseConfig";
 
 // ─── Tokens ───────────────────────────────────────────────────────────────────
-const DARK    = "#0B1220";
+const DARK    = "#0A0F1E";
 const WHITE   = "#FFFFFF";
-const GREEN   = "#4DB408";
-const GREEN_LT= "#EBF9E0";
-const BODY_BG = "#F5F6FA";
+const GREEN   = "#16A34A";
+const GREEN_LT= "#F0FDF4";
+const BODY_BG = "#F4F6FA";
 const GRAY1   = "#F3F4F6";
 const GRAY2   = "#E5E7EB";
 const GRAY3   = "#9CA3AF";
@@ -593,7 +593,7 @@ const [cancelling,   setCancelling]   = useState(false);
                   {detail.status === "cancelled" && detail.refundStatus && (
                     <>
                       <Text style={s.sectionLabel}>Refund</Text>
-                      <View style={[s.detailBlock, { backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }]}>
+                      <View style={[s.detailBlock, { backgroundColor: "#EDE9FE", borderColor: "#DDD6FE" }]}>
                         <DetailRow icon="refresh-circle-outline" label="Refund status" value={detail.refundStatus} valueColor="#7C3AED" />
                         {!!detail.refundAmount && (
                           <DetailRow icon="cash-outline" label="Refund amount" value={`₹${detail.refundAmount}`} valueColor="#7C3AED" last />
@@ -650,7 +650,7 @@ const [cancelling,   setCancelling]   = useState(false);
         disabled={!cancelReason || cancelling}
       >
         {cancelling
-          ? <ActivityIndicator color="#fff" />
+          ? <ActivityIndicator color="#FFFFFF" />
           : <Text style={s.applyBtnTxt}>Confirm Cancellation</Text>
         }
       </TouchableOpacity>
@@ -920,7 +920,7 @@ const s = StyleSheet.create({
   adminCancelBtn:    { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#FEE2E2", paddingVertical: 14, borderRadius: 14, marginBottom: 10, borderWidth: 1, borderColor: "#FECACA" },
 adminCancelBtnTxt: { color: "#DC2626", fontWeight: "800", fontSize: 15 },
 reasonRow:         { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 13, paddingHorizontal: 14, borderRadius: 12, backgroundColor: GRAY1, borderWidth: 1, borderColor: GRAY2, marginBottom: 8 },
-reasonRowActive:   { backgroundColor: "#DCFCE7", borderColor: "#86EFAC" },
+reasonRowActive:   { backgroundColor: "#DCFCE7", borderColor: "#BBF7D0" },
 reasonTxt:         { fontSize: 14, fontWeight: "600", color: DARK, flex: 1 },
 reasonTxtActive:   { color: "#15803D", fontWeight: "700" },
 });

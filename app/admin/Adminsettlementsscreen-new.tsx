@@ -255,7 +255,7 @@ export default function AdminSettlementsScreen() {
           <View style={s.glow1} /><View style={s.glow2} />
           <View style={s.heroTop}>
             <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={20} color="#fff" />
+              <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={s.heroTag}>ADMIN · PAYOUTS</Text>
@@ -411,7 +411,7 @@ export default function AdminSettlementsScreen() {
                       </View>
                     ) : item.status === "pending" ? (
                       <TouchableOpacity style={row.payBtn} onPress={() => openMarkPaid(item)}>
-                        <Ionicons name="cash-outline" size={14} color="#fff" />
+                        <Ionicons name="cash-outline" size={14} color="#FFFFFF" />
                         <Text style={row.payBtnText}>Mark as Paid</Text>
                       </TouchableOpacity>
                     ) : (
@@ -492,10 +492,10 @@ export default function AdminSettlementsScreen() {
                   disabled={submitting}
                 >
                   {submitting ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
                     <>
-                      <Ionicons name="checkmark-circle" size={18} color="#fff" />
+                      <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
                       <Text style={m.confirmBtnText}>Confirm Paid</Text>
                     </>
                   )}
@@ -583,7 +583,7 @@ const row = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: DARK, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12,
   },
-  payBtnText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  payBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 
   paidBadge: {
     flexDirection: "row", alignItems: "center", gap: 6,
@@ -601,7 +601,7 @@ const row = StyleSheet.create({
 // ── Modal styles ──────────────────────────────────────────────────────────
 const m = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: Platform.OS === "ios" ? 36 : 24 },
+  sheet:    { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: Platform.OS === "ios" ? 36 : 24 },
   handle:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 },
   title:    { fontSize: 18, fontWeight: "900", color: "#0A0F1E", marginBottom: 16, textAlign: "center" },
 
@@ -621,7 +621,7 @@ const m = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: GREEN, borderRadius: 14, paddingVertical: 15, marginTop: 4,
   },
-  confirmBtnText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  confirmBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
 
   cancelBtn: { alignItems: "center", paddingVertical: 14, marginTop: 4 },
   cancelBtnText: { color: "#6B7280", fontSize: 14, fontWeight: "700" },
@@ -629,7 +629,7 @@ const m = StyleSheet.create({
 
 // ── Screen styles ─────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe:     { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:     { flex: 1, backgroundColor: "#F4F6FA" },
   scroll:   { paddingBottom: 24 },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK, paddingHorizontal: 24 },
   loadText: { color: "#9CA3AF", fontSize: 15, fontWeight: "600", textAlign: "center" },
@@ -671,15 +671,15 @@ const s = StyleSheet.create({
   filterChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filterChip: {
     paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999,
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB",
+    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB",
   },
   filterChipActive: { backgroundColor: DARK, borderColor: DARK },
   filterChipText: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
-  filterChipTextActive: { color: "#fff" },
+  filterChipTextActive: { color: "#FFFFFF" },
 
   turfFilterBtn: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB",
+    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB",
     borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, alignSelf: "flex-start",
   },
   turfFilterBtnText: { fontSize: 13, fontWeight: "700", color: "#111827", maxWidth: 200 },
@@ -688,10 +688,10 @@ const s = StyleSheet.create({
   resetFiltersText: { fontSize: 12, fontWeight: "600", color: "#9CA3AF" },
 
   tabRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, marginTop: 16 },
-  tabBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", alignItems: "center" },
+  tabBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB", alignItems: "center" },
   tabBtnActive: { backgroundColor: DARK, borderColor: DARK },
   tabBtnText: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
-  tabBtnTextActive: { color: "#fff" },
+  tabBtnTextActive: { color: "#FFFFFF" },
 
   card: {
     backgroundColor: "#FFFFFF", marginHorizontal: 16, marginTop: 16,
@@ -709,7 +709,7 @@ const s = StyleSheet.create({
 // ── Turf filter modal styles ─────────────────────────────────────────────
 const tm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: Platform.OS === "ios" ? 36 : 24, maxHeight: "75%" },
+  sheet:    { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: Platform.OS === "ios" ? 36 : 24, maxHeight: "75%" },
   handle:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 },
   title:    { fontSize: 18, fontWeight: "900", color: "#0A0F1E", marginBottom: 14, textAlign: "center" },
 

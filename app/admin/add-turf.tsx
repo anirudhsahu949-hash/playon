@@ -32,7 +32,7 @@ import { City, CITY_STATUS_META, fetchCities, guessCity } from "../../utils/citi
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
-const DARK = "#081120";
+const DARK = "#0A0F1E";
 const ACCENT = "#0EA5A4";
 
 // ── Facilities list ───────────────────────────────────────────────────────────
@@ -676,7 +676,7 @@ export default function AddTurf() {
           <View style={styles.glow1} />
           <View style={styles.glow2} />
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={20} color="#fff" />
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.heroTag}>Admin · Add Turf</Text>
           <Text style={styles.heroTitle}>New Turf</Text>
@@ -738,7 +738,7 @@ export default function AddTurf() {
         <View style={{
           flexDirection: "row", alignItems: "center", gap: 8,
           backgroundColor: "#F0FDF4", borderRadius: 10, padding: 10,
-          marginTop: 8, borderWidth: 1, borderColor: "#86EFAC",
+          marginTop: 8, borderWidth: 1, borderColor: "#BBF7D0",
         }}>
           <Text style={{ fontSize: 13, color: "#15803D", fontWeight: "700" }}>
             Will be saved as:
@@ -821,7 +821,7 @@ export default function AddTurf() {
 
           <Field label="Map Pin">
             <TouchableOpacity style={styles.mapPinBtn} onPress={() => setShowMap(true)} activeOpacity={0.85}>
-              <Ionicons name="map-outline" size={18} color="#fff" />
+              <Ionicons name="map-outline" size={18} color="#FFFFFF" />
               <Text style={styles.mapPinBtnText}>{pinLat != null ? "Change pin" : "Open map & drop pin"}</Text>
               {pinLat != null && pinLng != null && (
                 <View style={styles.mapPinPill}>
@@ -985,7 +985,7 @@ export default function AddTurf() {
                   >
                     <Ionicons
                       name={m.icon as any} size={14}
-                      color={active ? "#fff" : "#6B7280"}
+                      color={active ? "#FFFFFF" : "#6B7280"}
                       style={{ marginRight: 6 }}
                     />
                     <Text style={[styles.modeBtnText, active && styles.modeBtnTextActive]}>
@@ -1110,7 +1110,7 @@ export default function AddTurf() {
                 value={ballMachineEnabled}
                 onValueChange={setBallMachineEnabled}
                 trackColor={{ false: "#E5E7EB", true: ACCENT }}
-                thumbColor="#fff"
+                thumbColor="#FFFFFF"
               />
             </View>
           )}
@@ -1194,7 +1194,7 @@ export default function AddTurf() {
                     </View>
                   </View>
                   <TouchableOpacity style={styles.bmAddPkgBtn} onPress={addBallMachinePackage} activeOpacity={0.85}>
-                    <Ionicons name="add" size={16} color="#fff" />
+                    <Ionicons name="add" size={16} color="#FFFFFF" />
                     <Text style={styles.bmAddPkgText}>Add Package</Text>
                   </TouchableOpacity>
                 </View>
@@ -1235,7 +1235,7 @@ export default function AddTurf() {
                   </Text>
                   {active && (
                     <View style={styles.facilityCheck}>
-                      <Ionicons name="checkmark" size={10} color="#fff" />
+                      <Ionicons name="checkmark" size={10} color="#FFFFFF" />
                     </View>
                   )}
                 </TouchableOpacity>
@@ -1266,7 +1266,7 @@ export default function AddTurf() {
                 autoCapitalize="none"
               />
               <TouchableOpacity style={styles.addImgBtn} onPress={addImage}>
-                <Ionicons name="add" size={22} color="#fff" />
+                <Ionicons name="add" size={22} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
             {images.length > 0 && (
@@ -1307,7 +1307,7 @@ export default function AddTurf() {
               >
                 <Ionicons
                   name={m === "existing" ? "people-outline" : "person-add-outline"}
-                  size={14} color={ownerMode === m ? "#fff" : "#6B7280"}
+                  size={14} color={ownerMode === m ? "#FFFFFF" : "#6B7280"}
                   style={{ marginRight: 6 }}
                 />
                 <Text style={[styles.modeBtnText, ownerMode === m && styles.modeBtnTextActive]}>
@@ -1346,7 +1346,7 @@ export default function AddTurf() {
                         onPress={() => setSelectedOwner(o)}
                         activeOpacity={0.8}
                       >
-                        <View style={[styles.ownerAvatar, selected && { backgroundColor: "#fff" }]}>
+                        <View style={[styles.ownerAvatar, selected && { backgroundColor: "#FFFFFF" }]}>
                           <Text style={[styles.ownerAvatarText, selected && { color: DARK }]}>
                             {(o.name || "?")[0].toUpperCase()}
                           </Text>
@@ -1365,7 +1365,7 @@ export default function AddTurf() {
                           ) : null}
                         </View>
                         {selected && (
-                          <Ionicons name="checkmark-circle" size={20} color="#4ADE80" />
+                          <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
                         )}
                       </TouchableOpacity>
                     );
@@ -1527,7 +1527,7 @@ export default function AddTurf() {
                 }
               }}
               trackColor={{ false: "#E5E7EB", true: ACCENT }}
-              thumbColor="#fff"
+              thumbColor="#FFFFFF"
             />
           </View>
 
@@ -1545,7 +1545,7 @@ export default function AddTurf() {
                   >
                     <Ionicons
                       name={m === "existing" ? "people-outline" : "person-add-outline"}
-                      size={14} color={operatorMode === m ? "#fff" : "#6B7280"}
+                      size={14} color={operatorMode === m ? "#FFFFFF" : "#6B7280"}
                       style={{ marginRight: 6 }}
                     />
                     <Text style={[styles.modeBtnText, operatorMode === m && styles.modeBtnTextActive]}>
@@ -1587,7 +1587,7 @@ export default function AddTurf() {
                             onPress={() => setSelectedOperator(o)}
                             activeOpacity={0.8}
                           >
-                            <View style={[styles.ownerAvatar, sel && { backgroundColor: "#fff" }]}>
+                            <View style={[styles.ownerAvatar, sel && { backgroundColor: "#FFFFFF" }]}>
                               <Text style={[styles.ownerAvatarText, sel && { color: DARK }]}>
                                 {(o.name || "?")[0].toUpperCase()}
                               </Text>
@@ -1607,7 +1607,7 @@ export default function AddTurf() {
                               )}
                             </View>
                             {sel && (
-                              <Ionicons name="checkmark-circle" size={20} color="#4ADE80" />
+                              <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
                             )}
                           </TouchableOpacity>
                         );
@@ -1685,10 +1685,10 @@ export default function AddTurf() {
           activeOpacity={0.85}
         >
           {saving ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>
-              <Ionicons name="add-circle-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
+              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
               <Text style={styles.submitText}>Add Turf</Text>
             </>
           )}
@@ -1711,7 +1711,7 @@ export default function AddTurf() {
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:   { flex: 1, backgroundColor: "#F4F6FA" },
   scroll: { paddingBottom: 24 },
 
   hero: {
@@ -1739,7 +1739,7 @@ const styles = StyleSheet.create({
 
   sectionHeader:  { flexDirection: "row", alignItems: "flex-start", marginBottom: 16 },
   sectionNum:     { width: 28, height: 28, borderRadius: 8, backgroundColor: DARK, justifyContent: "center", alignItems: "center", marginRight: 12, marginTop: 2 },
-  sectionNumText: { color: "#fff", fontSize: 13, fontWeight: "900" },
+  sectionNumText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
   sectionTitle:   { fontSize: 17, fontWeight: "900", color: "#111827" },
   sectionSub:     { fontSize: 12, color: "#9CA3AF", marginTop: 2, fontWeight: "500" },
 
@@ -1751,7 +1751,7 @@ const styles = StyleSheet.create({
   chip:           { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   chipActive:     { backgroundColor: DARK, borderColor: DARK },
   chipText:       { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  chipTextActive: { color: "#fff" },
+  chipTextActive: { color: "#FFFFFF" },
 
   priceRow:   { flexDirection: "row", marginBottom: 12 },
   priceLabel: { fontSize: 11, fontWeight: "700", color: "#9CA3AF", marginBottom: 6 },
@@ -1776,15 +1776,15 @@ const styles = StyleSheet.create({
   modeBtn:          { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: 12, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   modeBtnActive:    { backgroundColor: DARK, borderColor: DARK },
   modeBtnText:      { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  modeBtnTextActive:{ color: "#fff" },
+  modeBtnTextActive:{ color: "#FFFFFF" },
 
   ownerList:          { gap: 10 },
   ownerCard:          { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#F9FAFB", borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: "#E5E7EB" },
   ownerCardSelected:  { backgroundColor: DARK, borderColor: DARK },
   ownerAvatar:        { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", justifyContent: "center", alignItems: "center" },
-  ownerAvatarText:    { fontSize: 16, fontWeight: "900", color: "#fff" },
+  ownerAvatarText:    { fontSize: 16, fontWeight: "900", color: "#FFFFFF" },
   ownerName:          { fontSize: 15, fontWeight: "800", color: "#111827" },
-  ownerNameSelected:  { color: "#fff" },
+  ownerNameSelected:  { color: "#FFFFFF" },
   ownerMeta:          { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
   ownerMetaSelected:  { color: "rgba(255,255,255,0.7)" },
   opWarning:          { fontSize: 11, color: "#D97706", marginTop: 3, fontWeight: "600" },
@@ -1811,16 +1811,16 @@ const styles = StyleSheet.create({
     shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 10, elevation: 6,
   },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "900" },
+  submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
 
   // ✅ Map pin
   mapPinBtn:      { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ACCENT, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 12 },
-  mapPinBtnText:  { color: "#fff", fontWeight: "800", fontSize: 14, flex: 1 },
+  mapPinBtnText:  { color: "#FFFFFF", fontWeight: "800", fontSize: 14, flex: 1 },
   mapPinPill:     { backgroundColor: "rgba(255,255,255,0.25)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  mapPinPillText: { fontSize: 10, color: "#fff", fontWeight: "700" },
+  mapPinPillText: { fontSize: 10, color: "#FFFFFF", fontWeight: "700" },
 
   // ✅ Banking section
-  bankBanner:     { flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: "#F0FDFA", borderRadius: 12, padding: 12, marginBottom: 4, borderWidth: 1, borderColor: "#99F6E4" },
+  bankBanner:     { flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: "#F0FDFA", borderRadius: 12, padding: 12, marginBottom: 4, borderWidth: 1, borderColor: "#CCFBF1" },
   bankBannerText: { fontSize: 12, color: "#0F766E", fontWeight: "600", flex: 1, lineHeight: 18 },
 
   // ✅ Ball Machine section
@@ -1831,11 +1831,11 @@ const styles = StyleSheet.create({
   bmPkgMeta:     { fontSize: 12, color: "#6B7280", marginTop: 2, fontWeight: "600" },
   bmPkgForm:     { backgroundColor: "#F9FAFB", borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#E5E7EB" },
   bmAddPkgBtn:   { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: DARK, borderRadius: 10, paddingVertical: 10, marginTop: 10, gap: 6 },
-  bmAddPkgText:  { color: "#fff", fontSize: 13, fontWeight: "800" },
+  bmAddPkgText:  { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
 
   venueChip:          { alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: "#F3F4F6", borderWidth: 1.5, borderColor: "#E5E7EB", minWidth: 90 },
 venueChipActive:    { backgroundColor: DARK, borderColor: DARK },
 venueChipEmoji:     { fontSize: 20, textAlign: "center" },
 venueChipLabel:     { fontSize: 11, fontWeight: "700", color: "#6B7280", marginTop: 5, textAlign: "center" },
-venueChipLabelActive:{ color: "#fff" },
+venueChipLabelActive:{ color: "#FFFFFF" },
 });

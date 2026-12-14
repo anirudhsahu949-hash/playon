@@ -13,6 +13,7 @@ import {
   Alert,
   RefreshControl,
   Modal,
+  Animated,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
@@ -21,9 +22,10 @@ import { collection, getDocs, query, where, doc, getDoc, setDoc, arrayUnion, arr
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { getSavedCity, getSavedCoords } from "../../utils/cities";   // 🏙️ all-India
-import { DEFAULT_TURF_IMAGE, hasPrice } from "../../utils/turfDisplay";   // no photo / no price
+import { DEFAULT_TURF_IMAGE } from "../../utils/turfDisplay";   // no photo fallback
 import { Ionicons } from "@expo/vector-icons";
-import GymCardGrid from "../../components/screen-gym/gym-card-grid";  // ✅ Grid version for explore
+import GymCardGrid from "../../components/screen-gym/gym-card-grid"; 
+import { groupsOf, tablesOf, closeHour } from "../../utils/snooker"; // 🎱 club doc readers
 
 const TODAY_STRING = new Date().toDateString();
 
@@ -282,7 +284,6 @@ function buildSlots(
 const getTurfImage = (t: Turf) =>
   (Array.isArray(t.images) && t.images.length > 0 ? t.images[0] : t.image) || DEFAULT_TURF_IMAGE;
 
-const getBasePrice = (t: Turf) => t.dayPrice || t.nightPrice || t.price || 0;
 // ── Admin-set booking mode (missing = old turf = online) ──
 const isPhoneOnly = (t: Turf) => t.bookingMode === "phone" && !!t.bookingPhone;
 const hasCallOption = (t: Turf) => (t.bookingMode === "phone" || t.bookingMode === "both") && !!t.bookingPhone;
@@ -308,15 +309,6 @@ function isFreeAt(t: Turf, start: number, end: number): boolean {
     if (!sl || sl.status !== "available") return false;
   }
   return true;
-}
-
-// Price for the chosen window (sum of half-hour slot prices)
-function windowPrice(t: Turf, start: number, end: number): number {
-  return Math.round(
-    (t.slots ?? [])
-      .filter(s => s.start >= start && s.start < end)
-      .reduce((sum, s) => sum + s.price * 0.5, 0)
-  );
 }
 
 // ── Slot chip: time only (no price). Booked / blocked are crossed out;
@@ -415,6 +407,50 @@ export default function Explore() {
   const [cityId,   setCityId]   = useState("");
   const [cityName, setCityName] = useState("");
   const comingSoon = !cityId && !!cityName;
+
+  // ── Pinned filter row ─────────────────────────────────────────────
+  // The two heights start as rough guesses and are corrected by onLayout on
+  // the first frame; everything else is derived from them, so nothing here is
+  // hard-coded to a particular font or screen.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [topH,   setTopH]   = useState(112);   // title row + search bar
+  const [chipsH, setChipsH] = useState(54);    // the sport chips
+
+  // Measured once, then locked. Without the lock the block being animated
+  // reports a new height on every frame of the collapse, each report calls
+  // setState, and the whole screen re-renders mid-scroll — which is exactly
+  // what made the animation catch. Neither block's real height changes after
+  // the first layout, so one reading is all that is needed.
+  const topLocked   = useRef(false);
+  const chipsLocked = useRef(false);
+  const measureTop = (e: any) => {
+    if (topLocked.current) return;
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (h > 0) { topLocked.current = true; setTopH(h); }
+  };
+  const measureChips = (e: any) => {
+    if (chipsLocked.current) return;
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (h > 0) { chipsLocked.current = true; setChipsH(h); }
+  };
+
+  // Built once per measured height, not once per render, so the driver is not
+  // re-attached while the list is moving.
+  const topBlockH = useMemo(
+    () => scrollY.interpolate({
+      inputRange:  [0, Math.max(topH, 1)],
+      outputRange: [topH, 0],
+      extrapolate: "clamp",
+    }),
+    [scrollY, topH],
+  );
+
+  // Not the native driver: height is a layout property, and laying out is
+  // what keeps the chips' touch area under the chips.
+  const onListScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false }),
+    [scrollY],
+  );
 
   const router    = useRouter();
   const searchRef = useRef<TextInput>(null);
@@ -694,6 +730,13 @@ export default function Explore() {
     }
   };
 
+  // Clubs have their own screen. Named-route form on purpose: a string path
+  // like "/turf/snooker/abc" gets matched against "turf/:id" first and lands
+  // on the turf booking screen instead.
+  const openSnooker = (id: string) => {
+    router.push({ pathname: "/turf/snooker/[id]", params: { id } } as any);
+  };
+
   const handleBook = (id: string) => {
     if (!auth.currentUser) {
       Alert.alert("Login required", "Please log in to book.", [
@@ -762,6 +805,7 @@ export default function Explore() {
       // ── Time filter: only turfs free for the whole window ──
       if (timeFilter) {
         if (t.venueType === "gym") return false;
+                if (t.venueType === "snooker") return false;   // club has its own per-table availability
         if (t.slotsLoading) return false;
         if (!isFreeAt(t, timeFilter.start, timeFilter.end)) return false;
       }
@@ -819,99 +863,26 @@ export default function Explore() {
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
 
-      <FlatList
+      <Animated.FlatList
         data={filtered}
-        keyExtractor={t => t.id}
+        keyExtractor={(t: any) => t.id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.list}
+        contentContainerStyle={[s.list, { paddingTop: insets.top + topH + chipsH }]}
         keyboardShouldPersistTaps="handled"
+        onScroll={onListScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => fetchAll(true)}
             tintColor="#0B1220"
             colors={["#0B1220"]}
+            progressViewOffset={insets.top + topH + chipsH}
           />
         }
 
         ListHeaderComponent={
           <View>
-            <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.title}>Explore</Text>
-                <Text style={s.sub} numberOfLines={1}>
-                  {cityName
-                    ? `${comingSoon ? "Coming soon to" : "Turfs in"} ${cityName}${userCoords && !comingSoon ? " · nearest first" : ""}`
-                    : userCoords ? "Sorted by distance from you" : "Find your perfect venue"}
-                </Text>
-              </View>
-              {!!cityName && (
-                <View style={s.nearBadge} accessibilityLabel={`City ${cityName}`}>
-                  <Ionicons name="location" size={13} color="#15803D" />
-                  <Text style={s.nearBadgeTxt} numberOfLines={1}>{cityName}</Text>
-                </View>
-              )}
-            </View>
-
-            <View style={s.searchWrap}>
-              <View style={s.searchBar}>
-                <Ionicons name="search-outline" size={18} color="#6B7280" />
-                <TextInput
-                  ref={searchRef}
-                  placeholder={cityName && !comingSoon ? `Search turfs in ${cityName}...` : "Search turfs, sports, locations..."}
-                  placeholderTextColor="#9CA3AF"
-                  value={search}
-                  onChangeText={setSearch}
-                  style={s.searchInput}
-                  returnKeyType="search"
-                />
-                {search.length > 0 ? (
-                  <TouchableOpacity onPress={() => setSearch("")} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Ionicons name="close-circle" size={18} color="#9CA3AF" />
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    style={[s.searchFilter, timeFilter && s.searchFilterOn]}
-                    onPress={openTimeSheet}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="time-outline" size={17} color={timeFilter ? "#fff" : "#374151"} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-              {sportFilters.map(f => {
-                const active = sport === f;
-
-                // ✅ Special configs for "All" and "Gym"
-                const cfg =
-                  f === "All"   ? { color: "#374151", icon: "grid-outline" as const } :
-                  f === "Saved" ? { color: "#FACC15", icon: "star" as const } :
-                  f === "Gym"   ? { color: "#7C3AED", icon: "barbell-outline" as const } :
-                  getSportCfg(f);
-
-                return (
-                  <TouchableOpacity
-                    key={f}
-                    style={[s.chip, active && s.chipOn]}
-                    onPress={() => setSport(f)}
-                    activeOpacity={0.7}
-                    accessibilityLabel={f === "Saved" ? "Saved turfs" : f}
-                  >
-                    <Ionicons name={cfg.icon} size={f === "Saved" ? 16 : 14} color={f === "Saved" ? (active ? "#FACC15" : "#CA8A04") : active ? "#fff" : cfg.color} />
-                    {/* Saved chip is icon-only: just the star */}
-                    {f !== "Saved" && <Text style={[s.chipTxt, active && s.chipTxtOn]}>{f}</Text>}
-                    {f === "Saved" && liked.size > 0 && (
-                      <View style={[s.chipCount, active && s.chipCountOn]}>
-                        <Text style={[s.chipCountTxt, active && s.chipCountTxtOn]}>{liked.size}</Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
             {timeFilter && (
               <View style={s.timePillRow}>
                 <TouchableOpacity style={s.timePill} onPress={openTimeSheet} activeOpacity={0.85}>
@@ -925,28 +896,25 @@ export default function Explore() {
                 </TouchableOpacity>
               </View>
             )}
-            <View style={s.legendRow}>
-              {sport !== "Gym" && (
-                <>
-                  <View style={s.legendItem}>
-                    <View style={[s.legendDot, { backgroundColor: "#F0FDF4", borderColor: "#86EFAC" }]} />
-                    <Text style={s.legendTxt}>Available</Text>
-                  </View>
-                  <View style={s.legendItem}>
-                    <View style={[s.legendDot, { backgroundColor: "#FEE2E2", borderColor: "#FECACA" }]} />
-                    <Text style={s.legendTxt}>Booked</Text>
-                  </View>
-                  <View style={s.legendItem}>
-                    <View style={[s.legendDot, { backgroundColor: "#FEF3C7", borderColor: "#FDE68A" }]} />
-                    <Text style={s.legendTxt}>Blocked</Text>
-                  </View>
-                </>
-              )}
-              <View style={{ flex: 1 }} />
-              <Text style={s.listCount}>
-                {filtered.length} {sport === "Gym" ? "gyms" : sport === "Saved" ? "saved" : "venues"}
-              </Text>
-            </View>
+            {/* Gyms have no slots, so they have nothing to colour-code. The
+                venue count used to keep this strip occupied on that tab; with
+                it gone the whole row has to go, or Gym shows a blank band. */}
+            {sport !== "Gym" && (
+              <View style={s.legendRow}>
+                <View style={s.legendItem}>
+                  <View style={[s.legendDot, { backgroundColor: "#F0FDF4", borderColor: "#86EFAC" }]} />
+                  <Text style={s.legendTxt}>Available</Text>
+                </View>
+                <View style={s.legendItem}>
+                  <View style={[s.legendDot, { backgroundColor: "#FEE2E2", borderColor: "#FECACA" }]} />
+                  <Text style={s.legendTxt}>Booked</Text>
+                </View>
+                <View style={s.legendItem}>
+                  <View style={[s.legendDot, { backgroundColor: "#FEF3C7", borderColor: "#FDE68A" }]} />
+                  <Text style={s.legendTxt}>Blocked</Text>
+                </View>
+              </View>
+            )}
 
           </View>
         }
@@ -986,7 +954,12 @@ export default function Explore() {
               <Text style={s.emptySub}>Found in other cities:</Text>
               <View style={{ alignSelf: "stretch", marginTop: 10, gap: 8 }}>
                 {otherCityHits.map((t: any) => (
-                  <TouchableOpacity key={t.id} style={s.otherRow} onPress={() => router.push(`/turf/${t.id}` as any)} activeOpacity={0.85}>
+                  <TouchableOpacity
+                    key={t.id}
+                    style={s.otherRow}
+                    onPress={() => t.venueType === "snooker" ? openSnooker(t.id) : router.push(`/turf/${t.id}` as any)}
+                    activeOpacity={0.85}
+                  >
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={s.otherName} numberOfLines={1}>{t.name}</Text>
                       <Text style={s.otherCity} numberOfLines={1}>{t.cityName || t.location || ""}</Text>
@@ -1039,19 +1012,112 @@ export default function Explore() {
               </View>
             );
           }
+          // ── Snooker / pool club ────────────────────────────────────────
+          // Built from this screen's own card styles, so it is the SAME card
+          // as a turf: 132px photo on the left, details on the right, price
+          // and button on the same line. Only the contents are the club's —
+          // its table types in place of today's slots, and tables + closing
+          // time in place of the free-slot count.
+          if ((item as any).venueType === "snooker") {
+            const groups    = groupsOf(item);
+            const tables    = tablesOf(item);
+              const clubClose = closeHour(item);
+            const clubLiked = liked.has(item.id);
+
+            return (
+              <View style={s.card}>
+                {/* ── Left: photo (tap → club) ── */}
+                <TouchableOpacity style={s.imgWrap} activeOpacity={0.9} onPress={() => openSnooker(item.id)}>
+                  <Image source={{ uri: getTurfImage(item) }} style={s.img} resizeMode="cover" />
+
+                  <TouchableOpacity
+                    style={s.heart}
+                    onPress={() => toggleLike(item.id)}
+                    activeOpacity={0.8}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel={clubLiked ? "Remove from saved" : "Save club"}
+                  >
+                    <Ionicons name={clubLiked ? "star" : "star-outline"} size={14} color={clubLiked ? "#FACC15" : "#fff"} />
+                  </TouchableOpacity>
+
+                  <View style={s.imgBottom}>
+                    {item.distanceKm != null && (
+                      <View style={s.distBadge}>
+                        <Text style={s.distBadgeTxt}>{fmtDist(item.distanceKm)}</Text>
+                      </View>
+                    )}
+                  </View>
+                </TouchableOpacity>
+
+                {/* ── Right: details ── */}
+                <View style={s.body}>
+                  <TouchableOpacity style={{ gap: 3 }} activeOpacity={0.7} onPress={() => openSnooker(item.id)}>
+                    <Text numberOfLines={1} style={s.turfName}>{item.name ?? "Snooker Club"}</Text>
+                    <View style={s.locRow}>
+                      <Ionicons name="location-outline" size={12} color="#6B7280" />
+                      <Text numberOfLines={1} style={s.locTxt}>{item.location ?? "—"}</Text>
+                    </View>
+                    <SportPills sports={getSports(item)} />
+                  </TouchableOpacity>
+
+                  {/* Where a turf lists today's slots, a club lists its tables.
+                      Same chip row, same scroll-only behaviour. */}
+                  <View style={s.slotSection}>
+                    <Text style={s.slotLabel}>Tables</Text>
+                    {groups.length === 0 ? (
+                      <Text style={s.noSlots}>Tables not set yet</Text>
+                    ) : (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={s.slotRow}
+                        nestedScrollEnabled
+                        keyboardShouldPersistTaps="handled"
+                      >
+                        {groups.map(g => (
+                          <View key={g.id} style={[sc.chip, { backgroundColor: "#F0FDF4", borderColor: "#86EFAC" }]}>
+                            <Text style={[sc.time, { color: "#15803D" }]}>
+                              {g.count} {g.label}
+                            </Text>
+                          </View>
+                        ))}
+                      </ScrollView>
+                    )}
+                  </View>
+
+                  {/* ── Bottom: tables | button ── */}
+                  <View style={s.bottomRow}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={s.availTxt} numberOfLines={1}>
+                        {tables.length > 0
+                          ? `${tables.length} ${tables.length === 1 ? "table" : "tables"}`
+                          : "Tables"}
+                      </Text>
+                      {clubClose > 0 && (
+                        <View style={s.availRow}>
+                          <Ionicons name="time-outline" size={12} color="#6B7280" />
+                          <Text style={s.availSub} numberOfLines={1}>till {shortLabel(clubClose)}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <TouchableOpacity style={s.bookBtn} onPress={() => openSnooker(item.id)} activeOpacity={0.85}>
+                      <Text style={s.bookBtnTxt}>Book Now</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            );
+          }
 
           const img       = getTurfImage(item);
-          const basePrice = getBasePrice(item);
           const sports    = getSports(item);          // ["Cricket", "Football", ...]
           const isLiked   = liked.has(item.id);
           const phoneOnly = isPhoneOnly(item);
           const offer     = phoneOnly ? undefined : offersByTurf[item.id];   // offers are online-only
 
           const upcoming = (item.slots ?? []).filter(sl => sl.status !== "past");
-          const freeCount = upcoming.filter(sl => sl.status === "available").length;
           const slotPreview = upcoming
             .filter(sl => !timeFilter || sl.start >= timeFilter.start);  // all upcoming slots (row scrolls sideways)
-          const winPrice = timeFilter ? windowPrice(item, timeFilter.start, timeFilter.end) : 0;
 
           return (
             // Card itself is NOT tappable — only the photo, the name block, the
@@ -1109,21 +1175,33 @@ export default function Explore() {
                   )}
                 </TouchableOpacity>
 
-                {/* Call-to-book turfs look like any other turf here (no "call" hints).
-                    They have no live slots, so we show their timings instead.
-                    The call option is only revealed on the turf page. */}
-                {phoneOnly ? (
-                  <View style={s.slotSection}>
-                    <Text style={s.slotLabel}>Timings</Text>
-                    <Text style={s.hoursTxt}>
-                      {(item as any).hoursSet === false ? "Online Booking Coming Soon" : `Open ${shortLabel(item.openingTime ?? 6)} – ${shortLabel(item.closingTime ?? 24)}`}
+                {/* Call-to-book turfs look like any other turf here: same
+                    section, same hours. They have no live slots, so the chip
+                    row below simply does not render for them. */}
+                {/* The hours belong here, not down in the button row. The body
+                    column is about 216px wide and the button takes 100 of them,
+                    so anything beside it got cut off — "Open 6 AM – …". This
+                    row's right half is empty, so the full range fits however
+                    late the turf runs. Chips below are scroll-only: they are
+                    plain Views, nothing here opens the turf. */}
+                <View style={s.slotSection}>
+                  <View style={s.slotHead}>
+                    <Text style={s.slotLabel} numberOfLines={1}>
+                      {phoneOnly ? "Timings" : "Today's slots"}
                     </Text>
+                    {(item as any).hoursSet === false ? (
+                      <Text style={s.hoursTxt}>Hours not set</Text>
+                    ) : (
+                      <View style={s.hoursRow}>
+                        <Ionicons name="time-outline" size={11} color="#6B7280" />
+                        <Text style={s.hoursTxt}>
+                          {shortLabel(item.openingTime ?? 6)} – {shortLabel(item.closingTime ?? 24)}
+                        </Text>
+                      </View>
+                    )}
                   </View>
-                ) : (
-                  // Scroll-only: chips are plain Views, nothing here opens the turf
-                  <View style={s.slotSection}>
-                    <Text style={s.slotLabel}>Today's slots</Text>
-                    {item.slotsLoading ? (
+
+                  {phoneOnly ? null : item.slotsLoading ? (
                       <ActivityIndicator size="small" color="#0B1220" style={{ alignSelf: "flex-start", marginVertical: 4 }} />
                     ) : slotPreview.length === 0 ? (
                       <Text style={s.noSlots}>No upcoming slots today</Text>
@@ -1137,31 +1215,19 @@ export default function Explore() {
                       >
                         {slotPreview.map((sl, i) => <SlotChip key={i} slot={sl} />)}
                       </ScrollView>
-                    )}
-                  </View>
-                )}
+                  )}
+                </View>
 
-                {/* ── Bottom: price + free count | button ── */}
+                {/* ── Bottom: the button, now the whole width ── */}
+                {/* The rate used to sit on the left here, the largest thing on
+                    the card, on every card, all the way down the list — which
+                    made browsing read as a price list and the whole app look
+                    dear. With it and the hours gone, a button floating at the
+                    right would leave a hole, so it takes the full width and
+                    gains a bigger target with it. */}
                 <View style={s.bottomRow}>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    {!hasPrice(basePrice) && !(timeFilter && !phoneOnly) ? (
-                      <Text style={[s.price, { fontSize: 14 }]} numberOfLines={1}>Price on call</Text>
-                    ) : (
-                    <Text style={s.price} numberOfLines={1}>
-                      {timeFilter && !phoneOnly ? `₹${winPrice}` : `₹${basePrice}`}
-                      <Text style={s.priceUnit}>
-                        {timeFilter && !phoneOnly ? ` · ${hourLabel(timeFilter.start)}–${hourLabel(timeFilter.end)}` : "/hr"}
-                      </Text>
-                    </Text>
-                    )}
-                    {!phoneOnly && !item.slotsLoading && upcoming.length > 0 && (
-                      <Text style={[s.freeCount, freeCount === 0 && { color: "#B91C1C" }]}>
-                        {freeCount === 0 ? "Full today" : `${freeCount} free today`}
-                      </Text>
-                    )}
-                  </View>
-                                   <TouchableOpacity
-                    style={[s.bookBtn, phoneOnly && s.callBtn]}
+                  <TouchableOpacity
+                    style={[s.bookBtn, s.bookBtnWide, phoneOnly && s.callBtn]}
                     onPress={() => handleBook(item.id)}
                     activeOpacity={0.85}
                   >
@@ -1176,6 +1242,101 @@ export default function Explore() {
           );
         }}
       />
+
+      {/* ── The pinned top ────────────────────────────────────────── */}
+      {/* Sits over the list rather than inside it. React Native's own sticky
+          headers move with a transform, and on Android the touch target stays
+          behind at the original spot — fine for a label, useless for a row of
+          chips you have to tap. Nothing here is transformed: the title and the
+          search bar collapse by HEIGHT, which is a real layout change, so the
+          chips keep their touch area wherever they end up.
+          Both heights are measured rather than guessed, and the list's top
+          padding is the sum of them, so as the top collapses 1:1 with the
+          scroll the first card meets the chips exactly. */}
+      <View style={[s.pinned, { paddingTop: insets.top }]}>
+        <Animated.View style={{ height: topBlockH, overflow: "hidden", justifyContent: "flex-end" }}>
+          <View onLayout={measureTop}>
+            {/* The pinned wrapper already carries the status-bar inset. */}
+            <View style={[s.header, { paddingTop: 12 }]}>
+              {/* Title only. The line under it said the city, which the green
+                  badge beside it already says, and "coming soon" , which the
+                  empty state below says in full. */}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.title}>Explore</Text>
+              </View>
+              {!!cityName && (
+                <View style={s.nearBadge} accessibilityLabel={`City ${cityName}`}>
+                  <Ionicons name="location" size={13} color="#15803D" />
+                  <Text style={s.nearBadgeTxt} numberOfLines={1}>{cityName}</Text>
+                </View>
+              )}
+            </View>
+
+            <View style={s.searchWrap}>
+              <View style={s.searchBar}>
+                <Ionicons name="search-outline" size={18} color="#6B7280" />
+                <TextInput
+                  ref={searchRef}
+                  placeholder={cityName && !comingSoon ? `Search turfs in ${cityName}...` : "Search turfs, sports, locations..."}
+                  placeholderTextColor="#9CA3AF"
+                  value={search}
+                  onChangeText={setSearch}
+                  style={s.searchInput}
+                  returnKeyType="search"
+                />
+                {search.length > 0 ? (
+                  <TouchableOpacity onPress={() => setSearch("")} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[s.searchFilter, timeFilter && s.searchFilterOn]}
+                    onPress={openTimeSheet}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="time-outline" size={17} color={timeFilter ? "#fff" : "#374151"} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+        </Animated.View>
+
+        <View onLayout={measureChips}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+              {sportFilters.map(f => {
+                const active = sport === f;
+
+                // ✅ Special configs for "All" and "Gym"
+                const cfg =
+                  f === "All"   ? { color: "#374151", icon: "grid-outline" as const } :
+                  f === "Saved" ? { color: "#FACC15", icon: "star" as const } :
+                  f === "Gym"   ? { color: "#7C3AED", icon: "barbell-outline" as const } :
+                  getSportCfg(f);
+
+                return (
+                  <TouchableOpacity
+                    key={f}
+                    style={[s.chip, active && s.chipOn]}
+                    onPress={() => setSport(f)}
+                    activeOpacity={0.7}
+                    accessibilityLabel={f === "Saved" ? "Saved turfs" : f}
+                  >
+                    <Ionicons name={cfg.icon} size={f === "Saved" ? 16 : 14} color={f === "Saved" ? (active ? "#FACC15" : "#CA8A04") : active ? "#fff" : cfg.color} />
+                    {/* Saved chip is icon-only: just the star */}
+                    {f !== "Saved" && <Text style={[s.chipTxt, active && s.chipTxtOn]}>{f}</Text>}
+                    {f === "Saved" && liked.size > 0 && (
+                      <View style={[s.chipCount, active && s.chipCountOn]}>
+                        <Text style={[s.chipCountTxt, active && s.chipCountTxtOn]}>{liked.size}</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+        </View>
+      </View>
+
       {/* ── Time filter sheet ── */}
       <Modal visible={showTimeSheet} transparent animationType="slide" onRequestClose={() => setShowTimeSheet(false)}>
         <View style={s.sheetBackdrop}>
@@ -1249,6 +1410,8 @@ export default function Explore() {
 
 const s = StyleSheet.create({
   root:    { flex: 1, backgroundColor: "#F0F2F5" },
+  // White, so the cards passing underneath never show through the chips.
+  pinned:  { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#fff" },
   center:  { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fff" },
   loadTxt: { marginTop: 10, fontSize: 14, color: "#6B7280" },
   list:    { paddingBottom: 110 },
@@ -1256,10 +1419,11 @@ const s = StyleSheet.create({
   header: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     backgroundColor: "#fff", paddingHorizontal: 16,
-    paddingBottom: 8,
+    // Was 8, under a two-line block. With the title alone the row lost about
+    // 16px, and 8 left the title sitting on the search bar.
+    paddingBottom: 12,
   },
   title: { fontSize: 22, fontWeight: "800", color: "#0B1220", letterSpacing: -0.3 },
-  sub:   { fontSize: 12, color: "#9CA3AF", marginTop: 1 },
 
   nearBadge:    { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DCFCE7", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: "#86EFAC" },
   nearBadgeTxt: { fontSize: 12, fontWeight: "700", color: "#15803D", maxWidth: 140 },
@@ -1284,7 +1448,6 @@ const s = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot:  { width: 12, height: 12, borderRadius: 3, borderWidth: 1 },
   legendTxt:  { fontSize: 11, fontWeight: "600", color: "#6B7280" },
-  listCount:  { fontSize: 11, fontWeight: "600", color: "#9CA3AF" },
 
   // Saved chip count bubble
   chipCount:      { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center", marginLeft: 2 },
@@ -1318,20 +1481,25 @@ const s = StyleSheet.create({
   turfName:   { fontSize: 16, fontWeight: "800", color: "#0B1220" },
   locRow:     { flexDirection: "row", alignItems: "center", gap: 3 },
   locTxt:     { flex: 1, fontSize: 12, color: "#6B7280" },
-  hoursTxt:   { fontSize: 13, fontWeight: "700", color: "#0B1220" },
 
   bottomRow:  { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#F1F3F5", paddingTop: 10 },
-  price:      { fontSize: 16, fontWeight: "900", color: "#0B1220" },
-  priceUnit:  { fontSize: 11, fontWeight: "600", color: "#6B7280" },
+  availRow:   { flexDirection: "row", alignItems: "center", gap: 5 },
+  availTxt:   { fontSize: 14, fontWeight: "800", color: "#0B1220" },
+  availSub:   { fontSize: 11.5, fontWeight: "600", color: "#6B7280" },
   bookBtn:    { height: 34, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "#178c42", paddingHorizontal: 16, borderRadius: 10 },
+  bookBtnWide:{ flex: 1 },
   bookBtnTxt: { fontSize: 12, fontWeight: "800", color: "#fff" },
   callBtn:    { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#15803D", paddingHorizontal: 12 },
   callBtnTxt: { color: "#15803D" },
 
   slotSection: { gap: 5 },
+  // Label on the left, hours on the right. The label is the one that gives way
+  // if a turf ever needs more room for its hours, never the hours.
+  slotHead:    { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  hoursRow:    { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
+  hoursTxt:    { fontSize: 11, fontWeight: "700", color: "#6B7280", flexShrink: 0 },
   slotRow:     { gap: 5, paddingRight: 4 },   // one row, swipe left for later slots
-  slotLabel:   { fontSize: 10, fontWeight: "700", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.5 },
-  freeCount:   { fontSize: 11, fontWeight: "700", color: "#15803D", marginTop: 1 },
+  slotLabel:   { fontSize: 10, fontWeight: "700", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.5, flexShrink: 1 },
   noSlots:     { fontSize: 12, color: "#9CA3AF", paddingVertical: 4 },
 
   empty:      { alignItems: "center", paddingTop: 80, paddingHorizontal: 40 },

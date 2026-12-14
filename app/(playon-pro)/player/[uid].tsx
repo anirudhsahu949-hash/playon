@@ -29,38 +29,6 @@ const PURPLE = "#7C3AED";
 const DARK   = "#0F172A";
 
 // ── Sport role labels ─────────────────────────────────────────────────────────
-const SPORT_ROLES: Record<string, { label: string; value: string }[]> = {
-  Cricket:    [
-    { label: "Batsman",       value: "batsman"    },
-    { label: "Bowler",        value: "bowler"     },
-    { label: "All-Rounder",   value: "allrounder" },
-    { label: "Wicket Keeper", value: "keeper"     },
-  ],
-  Football:   [
-    { label: "Goalkeeper",  value: "goalkeeper"  },
-    { label: "Defender",    value: "defender"    },
-    { label: "Midfielder",  value: "midfielder"  },
-    { label: "Forward",     value: "forward"     },
-  ],
-  Badminton:  [
-    { label: "Singles", value: "singles" },
-    { label: "Doubles", value: "doubles" },
-    { label: "Mixed",   value: "mixed"   },
-  ],
-  Basketball: [
-    { label: "Point Guard",    value: "pg" },
-    { label: "Shooting Guard", value: "sg" },
-    { label: "Small Forward",  value: "sf" },
-    { label: "Power Forward",  value: "pf" },
-    { label: "Center",         value: "c"  },
-  ],
-  Volleyball: [
-    { label: "Setter",  value: "setter"  },
-    { label: "Libero",  value: "libero"  },
-    { label: "Spiker",  value: "spiker"  },
-    { label: "Blocker", value: "blocker" },
-  ],
-};
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function initials(name: string) {
@@ -125,11 +93,6 @@ export default function PublicPlayerProfile() {
   const wins     = Number(stats.wins    || 0);
   const winRate  = matches > 0 ? Math.round((wins / matches) * 100) : 0;
   const points   = mvpPoints(stats, sport);
-
-  const roleLabel = (() => {
-    const roles = SPORT_ROLES[sport] || [];
-    return roles.find((r) => r.value === profile.playerRole)?.label || null;
-  })();
 
   // ── 4 headline stats (sport-aware) ───────────────────────────────────────
   const headlineStats = (() => {
@@ -207,7 +170,7 @@ export default function PublicPlayerProfile() {
           <Ionicons name="chevron-back" size={22} color={DARK} />
         </TouchableOpacity>
         <Text style={p.topBarTitle} numberOfLines={1}>
-          {profile.displayName || profile.playonId || "Player"}
+          {profile.displayName || "Player"}
         </Text>
         {/* Placeholder right button — could add share later */}
         <View style={{ width: 36 }} />
@@ -228,31 +191,21 @@ export default function PublicPlayerProfile() {
           <View style={p.profileMeta}>
             <View style={p.nameRow}>
               <Text style={p.profileName} numberOfLines={1}>
-                {profile.displayName || profile.playonId}
+                {profile.displayName || "Player"}
               </Text>
               {/* Verified badge */}
               <Ionicons name="checkmark-circle" size={18} color={PURPLE} />
             </View>
-            {!!profile.playonId && (
-              <Text style={p.profileHandle}>@{profile.playonId}</Text>
-            )}
-            {(!!roleLabel || !!sport) && (
+            {(!!profile.city || !!sport) && (
               <View style={p.profileLocation}>
                 <Ionicons name="location-outline" size={12} color="#6B7280" />
                 <Text style={p.profileLocationTxt}>
-                  {roleLabel || sport}{profile.age ? `, Age ${profile.age}` : ""}
+                  {[profile.city, sport].filter(Boolean).join(" · ")}
                 </Text>
               </View>
             )}
           </View>
         </View>
-
-        {/* ── Bio ── */}
-        {!!profile.bio && (
-          <View style={p.bioBox}>
-            <Text style={p.bioTxt}>{profile.bio}</Text>
-          </View>
-        )}
 
         {/* ── Sport pills ── */}
         {Array.isArray(profile.sports) && profile.sports.length > 0 && (
@@ -315,27 +268,6 @@ export default function PublicPlayerProfile() {
             ))}
           </ScrollView>
         </View>
-
-        {/* ── Playing style (cricket) ── */}
-        {isCricket && (profile.battingHand || profile.bowlingStyle) && (
-          <View style={p.section}>
-            <Text style={p.sectionTitle}>Playing style</Text>
-            <View style={p.styleRow}>
-              {!!profile.battingHand && (
-                <View style={p.stylePill}>
-                  <Ionicons name="hand-left-outline" size={14} color={PURPLE} />
-                  <Text style={p.stylePillTxt}>{profile.battingHand} Bat</Text>
-                </View>
-              )}
-              {!!profile.bowlingStyle && profile.bowlingStyle !== "Does Not Bowl" && (
-                <View style={p.stylePill}>
-                  <Ionicons name="baseball-outline" size={14} color={PURPLE} />
-                  <Text style={p.stylePillTxt}>{profile.bowlingStyle}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        )}
 
         {/* ── League history placeholder ── */}
         <View style={p.section}>

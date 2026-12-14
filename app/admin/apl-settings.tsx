@@ -44,8 +44,8 @@ async function uploadLogoKeepingTransparency(uri: string): Promise<string> {
 
 const GREEN   = "#16A34A";
 const GREEN_D = "#15803D";
-const DARK    = "#0B1220";
-const BG      = "#F3F4F6";
+const DARK    = "#0A0F1E";
+const BG      = "#F4F6FA";
 const BORDER  = "#E5E7EB";
 const MUTED   = "#6B7280";
 
@@ -245,8 +245,8 @@ export default function AplSettings() {
           <Text style={s.hTitle}>League Setup</Text>
           <Text style={s.hSub}>{exists ? "Editing an existing league" : "New league — not created yet"}</Text>
         </View>
-        <View style={[s.livePill, { backgroundColor: open ? "#112B1C" : "#2A1212", borderColor: open ? "#1B5E35" : "#7F1D1D" }]}>
-          <Text style={[s.livePillTxt, { color: open ? "#86EFAC" : "#FCA5A5" }]}>{open ? "OPEN" : "CLOSED"}</Text>
+        <View style={[s.livePill, { backgroundColor: open ? "#112B1C" : "#2A1212", borderColor: open ? "#15803D" : "#7F1D1D" }]}>
+          <Text style={[s.livePillTxt, { color: open ? "#BBF7D0" : "#FECACA" }]}>{open ? "OPEN" : "CLOSED"}</Text>
         </View>
       </View>
 
@@ -476,7 +476,7 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   header: { backgroundColor: DARK, paddingHorizontal: 16, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 12 },
-  hBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: "#263349", backgroundColor: "#141E31", alignItems: "center", justifyContent: "center" },
+  hBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: "#1F2937", backgroundColor: "#111A2E", alignItems: "center", justifyContent: "center" },
   hTitle: { fontSize: 15.5, fontWeight: "700", color: "#FFFFFF" },
   hSub: { fontSize: 11.5, color: "#9CA3AF", marginTop: 2 },
   livePill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
@@ -499,7 +499,7 @@ const s = StyleSheet.create({
   removeTxt: { color: "#B91C1C", fontWeight: "700", fontSize: 13 },
 
   totalBox: { backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", borderRadius: 10, padding: 11, marginTop: 14 },
-  totalTxt: { fontSize: 12.5, color: "#14532D", lineHeight: 19 },
+  totalTxt: { fontSize: 12.5, color: "#15803D", lineHeight: 19 },
   warnBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFBEB", borderWidth: 1, borderColor: "#FDE68A", borderRadius: 10, padding: 11, marginTop: 8 },
   warnTxt: { flex: 1, fontSize: 12, color: "#B45309", lineHeight: 18 },
 

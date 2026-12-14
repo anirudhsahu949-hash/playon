@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
+  Platform,
   useColorScheme,
 } from "react-native";
 import { useState, useCallback } from "react";
@@ -18,6 +19,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
+import { signInWithGoogle, signOutGoogle, googleAvailable } from "../../utils/googleSignIn";
 import { useRouter, Stack, useFocusEffect } from "expo-router";
 import { BackHandler } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -58,6 +60,7 @@ export default function Login() {
   const [resetting,    setResetting]    = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors,       setErrors]       = useState<Errors>({});
+  const [googleBusy,   setGoogleBusy]   = useState(false);
 
   const goToTabs = useCallback(() => {
     router.replace("/(tabs)");
@@ -94,6 +97,52 @@ export default function Login() {
     return e;
   };
 
+  // ── After any sign-in: blocked? unfinished profile? which section? ─────────
+  const routeUser = async (uid: string) => {
+    const snap = await getDoc(doc(db, "users", uid));
+    const data = snap.exists() ? snap.data() : null;
+
+    // Signed in but the account was never finished (e.g. new Google user)
+    if (!data || (data.role === "user" && !data.phone)) {
+      router.replace("/(auth)/signup?mode=complete");
+      return;
+    }
+
+    // Blocked account check
+    if (data.status === "blocked" || data.status === "inactive") {
+      await signOut(auth);
+      await signOutGoogle();
+      Alert.alert("Account Disabled", "Your account has been disabled. Please contact support.");
+      return;
+    }
+
+    // Role-based routing
+    const role = data.role;
+    if (role === "admin") {
+      router.replace("/admin");
+    } else if (role === "owner") {
+      router.replace("/(owner)");
+    } else if (role === "operator" || role === "turf-operator") {
+      router.replace("/(turf-operator)");
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
+
+  // ── Google ─────────────────────────────────────────────────────────────────
+  const handleGoogle = async () => {
+    setErrors({});
+    setGoogleBusy(true);
+    try {
+      const user = await signInWithGoogle();
+      if (user) await routeUser(user.uid);
+    } catch (error: any) {
+      setErrors({ form: getErrorMessage(error) });
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
   // ── Login ──────────────────────────────────────────────────────────────────
   const handleLogin = async () => {
     const e = validate();
@@ -103,34 +152,7 @@ export default function Login() {
     setLoading(true);
     try {
       const userCred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const snap     = await getDoc(doc(db, "users", userCred.user.uid));
-
-      if (!snap.exists()) {
-        await signOut(auth);
-        Alert.alert("Error", "User data not found. Please contact support.");
-        return;
-      }
-
-      const data = snap.data();
-
-      // Blocked account check
-      if (data.status === "blocked" || data.status === "inactive") {
-        await signOut(auth);
-        Alert.alert("Account Disabled", "Your account has been disabled. Please contact support.");
-        return;
-      }
-
-      // Role-based routing
-      const role = data.role;
-      if (role === "admin") {
-        router.replace("/admin");
-      } else if (role === "owner") {
-        router.replace("/(owner)");
-      } else if (role === "operator" || role === "turf-operator") {
-        router.replace("/(turf-operator)");
-      } else {
-        router.replace("/(tabs)");
-      }
+      await routeUser(userCred.user.uid);
     } catch (error: any) {
       setErrors({ form: getErrorMessage(error) });
     } finally {
@@ -166,7 +188,16 @@ export default function Login() {
           headerTintColor: theme.text,
         }}
       />
-      <KeyboardAvoidingView style={s.kav} behavior="padding">
+      {/* The keyboard used to swallow the Login button. The app runs Android
+          in adjustPan, where the window does not shrink for the keyboard, so
+          a footer pinned to the bottom of the screen simply ends up behind
+          it and KeyboardAvoidingView has nothing to work with. The footer is
+          part of the scroll now, so it can always be reached, and padding
+          behaviour is left to iOS where it actually works. */}
+      <KeyboardAvoidingView
+        style={s.kav}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <ScrollView
           style={s.scroll}
           contentContainerStyle={[s.content, { paddingTop: insets.top + 20 }]}
@@ -175,6 +206,30 @@ export default function Login() {
         >
           <Text style={s.title}>Welcome back</Text>
           <Text style={s.subtitle}>Log in to book your next game.</Text>
+
+          {googleAvailable && (
+            <>
+              <TouchableOpacity
+                collapsable={false}
+                style={[s.googleBtn, googleBusy && { opacity: 0.65 }]}
+                onPress={handleGoogle}
+                disabled={googleBusy}
+                activeOpacity={0.85}
+              >
+                {googleBusy
+                  ? <ActivityIndicator color={theme.text} />
+                  : (
+                    <>
+                      <Ionicons name="logo-google" size={20} color="#EA4335" />
+                      <Text style={s.googleTxt}>Continue with Google</Text>
+                    </>
+                  )}
+              </TouchableOpacity>
+              <View style={s.orRow}>
+                <View style={s.orLine} /><Text style={s.orTxt}>or</Text><View style={s.orLine} />
+              </View>
+            </>
+          )}
 
           {/* Email */}
           <Text style={s.label}>Email *</Text>
@@ -230,16 +285,15 @@ export default function Login() {
             </View>
           )}
 
-          <View style={{ height: 24 }} />
-        </ScrollView>
-
-        {/* Footer actions — same layout as signup */}
-        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+          {/* Footer actions — inside the scroll, pushed to the bottom by
+              marginTop: "auto" when there is room to spare. */}
+          <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           <View style={s.footerRow}>
             <TouchableOpacity style={s.backBtn} onPress={goToTabs} activeOpacity={0.8}>
               <Ionicons name="arrow-back" size={20} color={theme.text} />
             </TouchableOpacity>
             <TouchableOpacity
+              collapsable={false}
               style={[s.btn, loading && { opacity: 0.65 }]}
               onPress={handleLogin}
               disabled={loading}
@@ -251,11 +305,12 @@ export default function Login() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={s.signupWrap} onPress={() => router.push("/(auth)/signup")} activeOpacity={0.7}>
-            <Text style={s.signupText}>Don't have an account? </Text>
-            <Text style={[s.signupText, { color: theme.primary, fontWeight: "700" }]}>Sign Up</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity style={s.signupWrap} onPress={() => router.push("/(auth)/signup")} activeOpacity={0.7}>
+              <Text style={s.signupText}>Don't have an account? </Text>
+              <Text style={[s.signupText, { color: theme.primary, fontWeight: "700" }]}>Sign Up</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </>
   );
@@ -265,7 +320,7 @@ const makeStyles = (theme: LoginTheme) =>
   StyleSheet.create({
     kav:     { flex: 1, backgroundColor: theme.background },
     scroll:  { flex: 1, backgroundColor: theme.background },
-    content: { paddingHorizontal: 24, paddingTop: 20 },
+    content: { paddingHorizontal: 24, paddingTop: 20, flexGrow: 1 },
 
     title:    { fontSize: 28, fontWeight: "800", color: theme.text, marginBottom: 6 },
     subtitle: { fontSize: 14, color: theme.subText, marginBottom: 6, fontWeight: "500" },
@@ -309,7 +364,7 @@ const makeStyles = (theme: LoginTheme) =>
     formErrorText: { flex: 1, fontSize: 13, fontWeight: "600", color: "#E5484D", lineHeight: 18 },
 
     // Footer
-    footer:    { paddingHorizontal: 24, paddingTop: 12, backgroundColor: theme.background },
+    footer:    { marginTop: "auto", paddingTop: 28, backgroundColor: theme.background },
     footerRow: { flexDirection: "row", gap: 10 },
     backBtn: {
       width: 54, height: 54, borderRadius: 14, alignItems: "center", justifyContent: "center",
@@ -322,5 +377,16 @@ const makeStyles = (theme: LoginTheme) =>
     btnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 16 },
 
     signupWrap: { flexDirection: "row", justifyContent: "center", marginTop: 18 },
+
+    // Google
+    googleBtn: {
+      height: 54, borderRadius: 14, flexDirection: "row", gap: 10, marginTop: 18,
+      alignItems: "center", justifyContent: "center",
+      backgroundColor: theme.background, borderWidth: 1.5, borderColor: theme.border,
+    },
+    googleTxt: { color: theme.text, fontWeight: "700", fontSize: 16 },
+    orRow:  { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 18, marginBottom: 2 },
+    orLine: { flex: 1, height: 1, backgroundColor: theme.border },
+    orTxt:  { fontSize: 13, color: theme.subText },
     signupText: { fontSize: 14, color: theme.subText },
   });

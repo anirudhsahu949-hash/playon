@@ -25,7 +25,7 @@ import { Ionicons } from "@expo/vector-icons";
 // /create-league-owner backend endpoint and lists existing ones.
 // =======================================================
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
-const DARK = "#0B1220";
+const DARK = "#0A0F1E";
 
 type LeagueOwner = {
   id: string;
@@ -174,7 +174,7 @@ export default function CreateLeagueOwner() {
       {/* Hero */}
        <View style={[s.hero, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={10}>
-          <Ionicons name="chevron-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={s.heroTitle}>Create League Owner</Text>
         <Text style={s.heroSub}>
@@ -233,10 +233,10 @@ export default function CreateLeagueOwner() {
         {/* Create button */}
         <TouchableOpacity style={[s.createBtn, saving && { opacity: 0.6 }]} onPress={handleCreate} disabled={saving}>
           {saving ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>
-              <Ionicons name="add-circle-outline" size={20} color="#fff" />
+              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
               <Text style={s.createBtnTxt}>Create League Owner</Text>
             </>
           )}
@@ -296,30 +296,30 @@ function Field({
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F9FAFB" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   hero: {
     backgroundColor: DARK,
     paddingHorizontal: 20,
     paddingBottom: 22,
   },
   backBtn: { marginBottom: 8, alignSelf: "flex-start" },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  heroTitle: { color: "#FFFFFF", fontSize: 22, fontWeight: "800" },
   heroSub: { color: "#9CA3AF", fontSize: 13, marginTop: 4, lineHeight: 18 },
 
   card: {
-    backgroundColor: "#fff", marginHorizontal: 16, marginTop: 14,
+    backgroundColor: "#FFFFFF", marginHorizontal: 16, marginTop: 14,
     borderRadius: 14, padding: 16, borderColor: "#F3F4F6", borderWidth: 1,
   },
   label: { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 6, marginTop: 12 },
   input: {
     borderColor: "#E5E7EB", borderWidth: 1, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: Platform.OS === "android" ? 8 : 12,
-    fontSize: 14, color: "#111827", backgroundColor: "#fff",
+    fontSize: 14, color: "#111827", backgroundColor: "#FFFFFF",
   },
   passRow: {
     flexDirection: "row", alignItems: "center",
     borderColor: "#E5E7EB", borderWidth: 1, borderRadius: 10,
-    paddingHorizontal: 12, backgroundColor: "#fff",
+    paddingHorizontal: 12, backgroundColor: "#FFFFFF",
   },
   passInput: { flex: 1, fontSize: 14, color: "#111827", paddingVertical: Platform.OS === "android" ? 8 : 12 },
 
@@ -335,20 +335,20 @@ const s = StyleSheet.create({
     backgroundColor: "#16A34A", marginHorizontal: 16, marginTop: 18,
     paddingVertical: 15, borderRadius: 12,
   },
-  createBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  createBtnTxt: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
 
-  listHeading: { fontSize: 15, fontWeight: "800", color: "#0B1220", marginHorizontal: 16, marginTop: 28, marginBottom: 8 },
+  listHeading: { fontSize: 15, fontWeight: "800", color: "#0A0F1E", marginHorizontal: 16, marginTop: 28, marginBottom: 8 },
   listEmpty: { fontSize: 13, color: "#9CA3AF", marginHorizontal: 16, marginTop: 4 },
   ownerRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
-    backgroundColor: "#fff", marginHorizontal: 16, marginTop: 8,
+    backgroundColor: "#FFFFFF", marginHorizontal: 16, marginTop: 8,
     borderRadius: 12, padding: 12, borderColor: "#F3F4F6", borderWidth: 1,
   },
   ownerAvatar: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: "#16A34A",
     alignItems: "center", justifyContent: "center",
   },
-  ownerAvatarTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  ownerAvatarTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   ownerName: { fontSize: 14, fontWeight: "700", color: "#111827" },
   ownerMeta: { fontSize: 12, color: "#6B7280", marginTop: 2 },
 });

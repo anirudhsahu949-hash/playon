@@ -38,7 +38,7 @@ import { pickPhotos, uploadPhoto } from "../../utils/cloudinary";
 
 const DARK = "#0A0F1E";
 const ACCENT = "#0EA5A4";
-const BRAND = "#0B1220";
+const BRAND = "#0A0F1E";
 const GREEN = "#22C55E";
 const { width: SW } = Dimensions.get("window");
 
@@ -209,8 +209,8 @@ const bv = StyleSheet.create({
   overlayDark: { backgroundColor: "rgba(5,12,24,0.35)" },
   content:  { position: "absolute", left: 16, right: 16, bottom: 16 },
   badge:    { alignSelf: "flex-start", backgroundColor: GREEN, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 6 },
-  badgeTxt: { fontSize: 10, fontWeight: "800", color: "#fff", letterSpacing: 0.8, textTransform: "uppercase" },
-  title:    { fontSize: 20, fontWeight: "900", color: "#fff", letterSpacing: -0.3, lineHeight: 26 },
+  badgeTxt: { fontSize: 10, fontWeight: "800", color: "#FFFFFF", letterSpacing: 0.8, textTransform: "uppercase" },
+  title:    { fontSize: 20, fontWeight: "900", color: "#FFFFFF", letterSpacing: -0.3, lineHeight: 26 },
   sub:      { fontSize: 10, color: "rgba(255,255,255,0.75)", marginTop: 3 },
   dateRow:  { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
   dateTxt:  { fontSize: 12, color: "rgba(255,255,255,0.8)", fontWeight: "500" },
@@ -588,10 +588,10 @@ export default function AdminBanners() {
         <View style={[s.hero, { paddingTop: insets.top + 12 }]}>
           <View style={s.heroTop}>
             <TouchableOpacity style={s.backBtn} onPress={() => router.back()} accessibilityLabel="Back">
-              <Ionicons name="arrow-back" size={20} color="#fff" />
+              <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity style={s.newBtn} onPress={openNew}>
-              <Ionicons name="add" size={17} color="#fff" />
+              <Ionicons name="add" size={17} color="#FFFFFF" />
               <Text style={s.newBtnTxt}>New Banner</Text>
             </TouchableOpacity>
           </View>
@@ -599,7 +599,7 @@ export default function AdminBanners() {
           <Text style={s.heroTitle}>Banners</Text>
           <View style={s.stats}>
             {[
-              { label: "Live", value: counts.live, color: "#34D399" },
+              { label: "Live", value: counts.live, color: "#22C55E" },
               { label: "Scheduled", value: counts.scheduled, color: "#60A5FA" },
               { label: "Off / Ended", value: counts.off + counts.ended, color: "#9CA3AF" },
               { label: "Taps", value: counts.taps, color: "#FBBF24" },
@@ -686,7 +686,7 @@ export default function AdminBanners() {
                 </View>
                 <View style={s.actions}>
                   <TouchableOpacity style={s.editBtn} onPress={() => openEdit(b)}>
-                    <Ionicons name="pencil-outline" size={14} color="#fff" /><Text style={s.editTxt}>Edit</Text>
+                    <Ionicons name="pencil-outline" size={14} color="#FFFFFF" /><Text style={s.editTxt}>Edit</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[s.iconBtn, i === 0 && { opacity: 0.35 }]} disabled={i === 0} onPress={() => move(i, -1)} accessibilityLabel="Move up">
                     <Ionicons name="chevron-up" size={17} color={DARK} />
@@ -709,7 +709,7 @@ export default function AdminBanners() {
 
       {/* ══ Editor ══════════════════════════════════════════════════════════ */}
       <Modal visible={editorOpen} animationType="slide" onRequestClose={() => setEditorOpen(false)}>
-        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#fff" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#FFFFFF" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={[s.edHead, { paddingTop: insets.top + 10 }]}>
             <Text style={s.edTitle}>{editing ? "Edit Banner" : "New Banner"}</Text>
             <TouchableOpacity style={s.closeBtn} onPress={() => setEditorOpen(false)} accessibilityLabel="Close">
@@ -728,7 +728,7 @@ export default function AdminBanners() {
             <Text style={s.fLabel}>Banner image *</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TouchableOpacity style={[s.solidBtn, { flex: 1 }, uploading && { opacity: 0.6 }]} onPress={upload} disabled={uploading}>
-                {uploading ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="cloud-upload-outline" size={16} color="#fff" /><Text style={s.solidTxt}>Upload from phone</Text></>)}
+                {uploading ? <ActivityIndicator color="#FFFFFF" /> : (<><Ionicons name="cloud-upload-outline" size={16} color="#FFFFFF" /><Text style={s.solidTxt}>Upload from phone</Text></>)}
               </TouchableOpacity>
               {!!form.image && (
                 <TouchableOpacity style={[s.outlineBtn, { paddingHorizontal: 14 }]} onPress={() => setImage("")}>
@@ -754,9 +754,9 @@ export default function AdminBanners() {
                   <Text style={[s.sizeTxt, { color: "#15803D" }]}>{form.imageW} × {form.imageH} — perfect 2:1, nothing gets cut</Text>
                 </View>
               ) : (
-                <View style={[s.sizeBox, { backgroundColor: "#FFF7ED", borderColor: "#FED7AA" }]}>
-                  <Ionicons name="warning-outline" size={15} color="#C2410C" />
-                  <Text style={[s.sizeTxt, { color: "#C2410C" }]}>
+                <View style={[s.sizeBox, { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" }]}>
+                  <Ionicons name="warning-outline" size={15} color="#B45309" />
+                  <Text style={[s.sizeTxt, { color: "#B45309" }]}>
                     {form.imageW} × {form.imageH} — not 2:1, {ratio > 2 ? "left and right" : "top and bottom"} edges will be cut. Best size: 1200 × 600.
                   </Text>
                 </View>
@@ -913,11 +913,11 @@ export default function AdminBanners() {
                 <Text style={s.toggleLabel}>Show in app</Text>
                 <Text style={s.toggleSub}>{form.active ? "On" : "Off — saved as a draft"}</Text>
               </View>
-              <Switch value={form.active} onValueChange={(v) => setForm((f) => ({ ...f, active: v }))} trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#fff" />
+              <Switch value={form.active} onValueChange={(v) => setForm((f) => ({ ...f, active: v }))} trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#FFFFFF" />
             </View>
 
             <TouchableOpacity style={[s.primaryBtn, { marginTop: 20 }, busy && { opacity: 0.6 }]} onPress={confirmSave} disabled={busy}>
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryTxt}>{editing ? "Save Changes" : "Publish Banner"}</Text>}
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.primaryTxt}>{editing ? "Save Changes" : "Publish Banner"}</Text>}
             </TouchableOpacity>
             {editing && (
               <TouchableOpacity style={s.deleteBtn} onPress={() => remove(editing)}>
@@ -947,7 +947,7 @@ export default function AdminBanners() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F0F4F8" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadText: { marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
 
@@ -955,9 +955,9 @@ const s = StyleSheet.create({
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", alignItems: "center" },
   newBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-  newBtnTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
-  heroTag: { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle: { color: "#fff", fontSize: 26, fontWeight: "900", marginTop: 2 },
+  newBtnTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  heroTag: { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle: { color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 2 },
   stats: { flexDirection: "row", gap: 8, marginTop: 14 },
   stat: { flex: 1, backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 12, paddingVertical: 9, alignItems: "center" },
   statVal: { fontSize: 18, fontWeight: "900" },
@@ -969,31 +969,31 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   chipOn: { backgroundColor: DARK, borderColor: DARK },
   chipTxt: { fontSize: 12, fontWeight: "700", color: "#4B5563" },
-  chipTxtOn: { color: "#fff", fontWeight: "800" },
+  chipTxtOn: { color: "#FFFFFF", fontWeight: "800" },
   subChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 99, backgroundColor: "#F3F4F6" },
   subChipOn: { backgroundColor: "#CCFBF1" },
   subChipTxt: { fontSize: 12, fontWeight: "700", color: "#374151" },
 
-  phone: { marginHorizontal: 16, marginTop: 10, backgroundColor: "#F5F5F5", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 22, paddingVertical: 12, alignItems: "center" },
+  phone: { marginHorizontal: 16, marginTop: 10, backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 22, paddingVertical: 12, alignItems: "center" },
   phoneHead: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "stretch", paddingHorizontal: 12, marginBottom: 10 },
   phoneLogo: { width: 26, height: 26, borderRadius: 7, backgroundColor: BRAND },
   phoneApp: { fontSize: 13, fontWeight: "900", color: BRAND },
   phoneCity: { fontSize: 10, fontWeight: "700", color: "#15803D" },
-  phoneEmpty: { borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#CBD5E1", alignItems: "center", justifyContent: "center", padding: 16 },
+  phoneEmpty: { borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#D1D5DB", alignItems: "center", justifyContent: "center", padding: 16 },
   phoneEmptyTxt: { fontSize: 12, color: "#6B7280", fontWeight: "600", textAlign: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 5, marginTop: 8 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CBD5E1" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#D1D5DB" },
   dotOn: { width: 18, backgroundColor: BRAND },
   phoneNote: { fontSize: 11, color: "#6B7280", marginTop: 8, paddingHorizontal: 12, textAlign: "center" },
 
-  emptyCard: { marginHorizontal: 16, backgroundColor: "#fff", borderRadius: 16, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E5E7EB" },
+  emptyCard: { marginHorizontal: 16, backgroundColor: "#FFFFFF", borderRadius: 16, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E5E7EB" },
   emptyTitle: { fontSize: 16, fontWeight: "800", color: "#111827", marginTop: 8 },
 
-  card: { marginHorizontal: 16, marginBottom: 14, backgroundColor: "#fff", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB" },
+  card: { marginHorizontal: 16, marginBottom: 14, backgroundColor: "#FFFFFF", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB" },
   statusPill: { position: "absolute", top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
   statusTxt: { fontSize: 11, fontWeight: "800" },
   orderPill: { position: "absolute", top: 10, right: 10, backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
-  orderTxt: { color: "#fff", fontSize: 11, fontWeight: "800" },
+  orderTxt: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   cardBody: { padding: 12, gap: 8 },
   cardTitle: { fontSize: 15, fontWeight: "800", color: "#111827" },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
@@ -1001,24 +1001,24 @@ const s = StyleSheet.create({
   metaTxt: { fontSize: 11, fontWeight: "700", color: "#374151" },
   actions: { flexDirection: "row", gap: 6 },
   editBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: DARK, paddingVertical: 10, borderRadius: 10 },
-  editTxt: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  editTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   iconBtn: { width: 42, alignItems: "center", justifyContent: "center", backgroundColor: "#F3F4F6", borderRadius: 10 },
 
   edHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 10 },
   edTitle: { fontSize: 20, fontWeight: "900", color: "#111827" },
   closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
-  livePreview: { marginHorizontal: 16, backgroundColor: "#F5F5F5", borderRadius: 18, padding: 10, borderWidth: 1, borderColor: "#E5E7EB", marginBottom: 4 },
+  livePreview: { marginHorizontal: 16, backgroundColor: "#F9FAFB", borderRadius: 18, padding: 10, borderWidth: 1, borderColor: "#E5E7EB", marginBottom: 4 },
   livePreviewLabel: { fontSize: 10, fontWeight: "800", color: "#6B7280", letterSpacing: 1, marginBottom: 6, marginLeft: 2 },
 
   fLabel: { fontSize: 11, fontWeight: "800", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 18, marginBottom: 7 },
   input: { backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: "#111827" },
   hint: { fontSize: 11, color: "#6B7280", marginTop: 6, fontWeight: "500", lineHeight: 16 },
   solidBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: ACCENT, paddingVertical: 12, borderRadius: 12 },
-  solidTxt: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  solidTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   outlineBtn: { alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#FECACA", borderRadius: 12 },
   outlineTxt: { color: "#DC2626", fontWeight: "800", fontSize: 13 },
   useBtn: { backgroundColor: DARK, borderRadius: 12, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
-  useTxt: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  useTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   sizeBox: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, borderWidth: 1, borderRadius: 10, padding: 9 },
   sizeTxt: { flex: 1, fontSize: 12, fontWeight: "700" },
 
@@ -1041,7 +1041,7 @@ const s = StyleSheet.create({
   toggleLabel: { fontSize: 15, fontWeight: "800", color: "#111827" },
   toggleSub: { fontSize: 12, color: "#6B7280", marginTop: 2 },
   primaryBtn: { backgroundColor: DARK, paddingVertical: 15, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  primaryTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },
+  primaryTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 15 },
   deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 12, paddingVertical: 13, borderRadius: 14, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA" },
   deleteTxt: { color: "#DC2626", fontWeight: "800", fontSize: 14 },
 });

@@ -4,7 +4,9 @@ import {
 } from "react-native";
 import { useRef, useState } from "react";
 import { db, auth } from "../../firebaseConfig";
-import { collection, query, where, getDocs, limit } from "firebase/firestore";
+import {
+  collection, query, where, getDocs, getDoc, setDoc, doc, limit, serverTimestamp,
+} from "firebase/firestore";
 import { getIdToken } from "firebase/auth";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -18,15 +20,57 @@ const MUTED      = "#8A8FA8";
 const BORDER     = "#EEF0F7";
 const BG         = "#F7F8FC";
 
-type PlayerSuggestion = { uid: string; displayName: string; playonId: string; sport: string };
+type PlayerSuggestion = { uid: string; displayName: string; city: string; sport: string };
+type PhoneState = "idle" | "searching" | "found" | "none";
 type PlayerEntry = {
-  searchText: string; uid: string; displayName: string; playonId: string;
+  searchText: string; uid: string; displayName: string; sub: string;
+  // The number is only ever used to find or create the profile. It is never
+  // rendered once the player is on the team.
+  phone: string; phoneState: PhoneState;
   linked: boolean; suggestions: PlayerSuggestion[]; searching: boolean; showDrop: boolean;
 };
 const blankPlayer = (): PlayerEntry => ({
-  searchText: "", uid: "", displayName: "", playonId: "",
+  searchText: "", uid: "", displayName: "", sub: "",
+  phone: "", phoneState: "idle",
   linked: false, suggestions: [], searching: false, showDrop: false,
 });
+
+const TEN_DIGITS = /^\d{10}$/;
+
+function asSuggestion(uid: string, d: any): PlayerSuggestion {
+  return {
+    uid,
+    displayName: d.displayName || "Unknown",
+    city: d.city || "",
+    sport: Array.isArray(d.sports) ? (d.sports[0] || "") : (d.sport || ""),
+  };
+}
+
+const subLine = (sg: { city?: string; sport?: string }) => [sg.city, sg.sport].filter(Boolean).join(" · ");
+
+// Whose profile is this number? The server checks it, so numbers and emails
+// never reach this phone. With create=true a number with no account gets a
+// holding profile, so their runs have somewhere to go from the first match;
+// when they sign up with the same number the host is asked to approve it.
+async function phoneLookup(num: string, name = "", create = false): Promise<PlayerSuggestion | null> {
+  try {
+    const token = await getAuthToken();
+    if (!token) return null;
+    const r = await fetch(`${SERVER_URL}/lookup-player-by-phone`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ phone: num, name: name.trim(), createIfMissing: create, from: "league-team" }),
+    });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out?.found) return null;
+    return { uid: out.uid, displayName: out.displayName || "Player", city: out.city || "", sport: out.sport || "" };
+  } catch (e) {
+    console.warn("phone lookup", e);
+    return null;
+  }
+}
+const findProfileByPhone = (num: string) => phoneLookup(num);
+const createImportedProfile = async (name: string, num: string) => (await phoneLookup(num, name, true))?.uid || null;
 
 async function getAuthToken(): Promise<string | null> {
   try {
@@ -51,19 +95,14 @@ async function prefixQuery(field: string, term: string): Promise<any[]> {
 async function searchProfiles(raw: string): Promise<PlayerSuggestion[]> {
   const term = raw.trim().toLowerCase().replace(/^@/, "");
   if (term.length < 2) return [];
-  const [byName, byId] = await Promise.all([
-    prefixQuery("displayNameLower", term),
-    prefixQuery("playonId", term),
-  ]);
+  const byName = await prefixQuery("displayNameLower", term);
   const seen = new Set<string>();
   const merged: PlayerSuggestion[] = [];
-  for (const p of [...byName, ...byId]) {
+  for (const p of byName) {
+    if (p.isPublic === false || p.claimedBy) continue;
     if (seen.has(p.uid)) continue;
     seen.add(p.uid);
-    merged.push({
-      uid: p.uid, displayName: p.displayName || p.playonId || "Unknown",
-      playonId: p.playonId || "", sport: Array.isArray(p.sports) ? p.sports[0] : (p.sport || ""),
-    });
+    merged.push(asSuggestion(p.uid, p));
     if (merged.length >= SEARCH_LIMIT) break;
   }
   return merged;
@@ -77,6 +116,7 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
   const [saving, setSaving]           = useState(false);
 
   const debounceRefs = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const phoneRefs    = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
 
   const updatePlayer = (i: number, patch: Partial<PlayerEntry>) =>
     setPlayers((prev) => prev.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
@@ -86,7 +126,7 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
       updatePlayer(i, blankPlayer());
       return;
     }
-    updatePlayer(i, { searchText: text, linked: false, uid: "", displayName: "", playonId: "", showDrop: true });
+    updatePlayer(i, { searchText: text, linked: false, uid: "", displayName: "", sub: "", showDrop: true });
 
     if (debounceRefs.current[i]) clearTimeout(debounceRefs.current[i]);
 
@@ -109,17 +149,51 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
     }, 400);
   };
 
-  const selectSuggestion = (i: number, sg: PlayerSuggestion) => {
+  // Number typed: once it is ten digits, look it up and ask before linking,
+  // so a mistyped digit never drops someone else's account into the team.
+  const onPlayerPhoneChange = (i: number, raw: string) => {
+    const num = raw.replace(/\D/g, "").slice(0, 10);
+    updatePlayer(i, { phone: num, phoneState: "idle" });
+    if (phoneRefs.current[i]) clearTimeout(phoneRefs.current[i]);
+    if (!TEN_DIGITS.test(num)) return;
+
+    updatePlayer(i, { phoneState: "searching" });
+    phoneRefs.current[i] = setTimeout(async () => {
+      const hit = await findProfileByPhone(num);
+      if (!hit) { updatePlayer(i, { phoneState: "none" }); return; }
+
+      const alreadyHere = players.some((p, idx) => idx !== i && p.uid === hit.uid);
+      if (alreadyHere) {
+        updatePlayer(i, { phoneState: "idle" });
+        Alert.alert("Already added", `${hit.displayName} is already in this team.`);
+        return;
+      }
+
+      updatePlayer(i, { phoneState: "found" });
+      Alert.alert(
+        "Add this player?",
+        `${hit.displayName}${subLine(hit) ? ` (${subLine(hit)})` : ""} is registered on this number.`,
+        [
+          { text: "No", style: "cancel", onPress: () => updatePlayer(i, { phoneState: "none" }) },
+          { text: "Yes, add", onPress: () => selectSuggestion(i, hit, num) },
+        ],
+      );
+    }, 500);
+  };
+
+  const selectSuggestion = (i: number, sg: PlayerSuggestion, keepPhone?: string) => {
     if (debounceRefs.current[i]) clearTimeout(debounceRefs.current[i]);
     Keyboard.dismiss();
     updatePlayer(i, {
-      searchText: sg.displayName, uid: sg.uid, displayName: sg.displayName, playonId: sg.playonId,
+      searchText: sg.displayName, uid: sg.uid, displayName: sg.displayName, sub: subLine(sg),
+      phone: keepPhone ?? "", phoneState: "found",
       linked: true, suggestions: [], searching: false, showDrop: false,
     });
   };
 
   const unlinkPlayer = (i: number) => {
     if (debounceRefs.current[i]) clearTimeout(debounceRefs.current[i]);
+    if (phoneRefs.current[i]) clearTimeout(phoneRefs.current[i]);
     updatePlayer(i, blankPlayer());
   };
 
@@ -127,6 +201,7 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
 
   const removePlayerRow = (i: number) => {
     if (debounceRefs.current[i]) clearTimeout(debounceRefs.current[i]);
+    if (phoneRefs.current[i]) clearTimeout(phoneRefs.current[i]);
     setPlayers((prev) => (prev.length === 1 ? [blankPlayer()] : prev.filter((_, idx) => idx !== i)));
   };
 
@@ -134,7 +209,8 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
 
   const resetForm = () => {
     Object.values(debounceRefs.current).forEach(clearTimeout);
-    debounceRefs.current = {};
+    Object.values(phoneRefs.current).forEach(clearTimeout);
+    debounceRefs.current = {}; phoneRefs.current = {};
     setTeamName(""); setCaptainName(""); setPlayers([blankPlayer()]); setShowForm(false);
   };
 
@@ -146,13 +222,24 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
       const token = await getAuthToken();
       if (!token) { setSaving(false); return Alert.alert("Session expired", "Please log in again."); }
 
-      const cleanPlayers = players
-        .filter((p) => (p.linked ? p.displayName : p.searchText).trim())
-        .map((p) => ({
-          name: p.linked ? p.displayName : p.searchText.trim(),
-          ...(p.uid ? { uid: p.uid } : {}),
-          ...(p.playonId ? { playonId: p.playonId } : {}),
-        }));
+      const filled = players.filter((p) => (p.linked ? p.displayName : p.searchText).trim());
+
+      const cleanPlayers = [];
+      for (const p of filled) {
+        const name = (p.linked ? p.displayName : p.searchText).trim();
+        let uid = p.uid;
+
+        // Not on Playon yet, but we have their number: give them a holding
+        // profile so their runs have somewhere to go from the first match.
+        if (!uid && TEN_DIGITS.test(p.phone)) {
+          uid = (await createImportedProfile(name, p.phone)) || "";
+        }
+
+        cleanPlayers.push({
+          name,
+          ...(uid ? { uid } : {}),
+        });
+      }
 
       const res = await fetch(`${SERVER_URL}/add-team`, {
         method: "POST",
@@ -197,7 +284,9 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
 
           <Text style={s.playersLabel}>Players</Text>
           <Text style={s.playersHint}>
-            Type a name to search Playon profiles and link automatically — or just type a name without linking.
+            Add a player by their phone number — that links their runs and wickets to their
+            own profile. You can also search by name, or just type a name. The number
+            is only used to find the player; it is never shown on the team.
           </Text>
 
           {players.map((p, i) => (
@@ -206,6 +295,7 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
               index={i}
               player={p}
               onChangeText={(text) => onPlayerSearchChange(i, text)}
+              onChangePhone={(text) => onPlayerPhoneChange(i, text)}
               onSelectSuggestion={(sg) => selectSuggestion(i, sg)}
               onUnlink={() => unlinkPlayer(i)}
               onRemove={() => removePlayerRow(i)}
@@ -284,10 +374,11 @@ export default function LeagueTeams({ leagueId, teams }: { leagueId: string; lea
 }
 
 function PlayerRow({
-  index, player, onChangeText, onSelectSuggestion, onUnlink, onRemove,
+  index, player, onChangeText, onChangePhone, onSelectSuggestion, onUnlink, onRemove,
 }: {
   index: number; player: PlayerEntry;
   onChangeText: (text: string) => void;
+  onChangePhone: (text: string) => void;
   onSelectSuggestion: (s: PlayerSuggestion) => void;
   onUnlink: () => void; onRemove: () => void;
 }) {
@@ -298,7 +389,7 @@ function PlayerRow({
           <View style={s.linkedAvatar}><Text style={s.linkedAvatarTxt}>{initials(player.displayName)}</Text></View>
           <View style={{ flex: 1 }}>
             <Text style={s.linkedName}>{player.displayName}</Text>
-            {!!player.playonId && <Text style={s.linkedId}>@{player.playonId}</Text>}
+            {!!player.sub && <Text style={s.linkedId}>{player.sub}</Text>}
           </View>
           <View style={s.linkedCheck}><Ionicons name="shield-checkmark" size={14} color={PRIMARY} /></View>
           <TouchableOpacity onPress={onUnlink} hitSlop={8} style={s.unlinkBtn}>
@@ -318,7 +409,7 @@ function PlayerRow({
             style={s.searchInput}
             value={player.searchText}
             onChangeText={onChangeText}
-            placeholder={`Player ${index + 1} — search by name or @id`}
+            placeholder={`Player ${index + 1} — search by name`}
             placeholderTextColor="#9CA3AF"
             autoCapitalize="none"
             autoCorrect={false}
@@ -343,7 +434,7 @@ function PlayerRow({
               <View style={{ flex: 1 }}>
                 <Text style={s.dropName}>{sg.displayName}</Text>
                 <Text style={s.dropSub}>
-                  {sg.playonId ? `@${sg.playonId}` : ""}{sg.playonId && sg.sport ? " · " : ""}{sg.sport || ""}
+                  {subLine(sg)}
                 </Text>
               </View>
               <Ionicons name="add-circle-outline" size={20} color={PRIMARY} />
@@ -354,8 +445,30 @@ function PlayerRow({
 
       {player.showDrop && !player.searching && player.searchText.trim().length >= 2 && player.suggestions.length === 0 && (
         <View style={s.dropEmpty}>
-          <Text style={s.dropEmptyTxt}>No Playon profiles found — player will be added without linking</Text>
+          <Text style={s.dropEmptyTxt}>No Playon profiles found — try their phone number below</Text>
         </View>
+      )}
+
+      {/* Phone — optional, and the surest way to reach the right profile */}
+      <View style={s.phoneRow}>
+        <Text style={s.phonePrefix}>+91</Text>
+        <TextInput
+          style={s.phoneInput}
+          value={player.phone}
+          onChangeText={onChangePhone}
+          placeholder="Phone number (optional)"
+          placeholderTextColor="#9CA3AF"
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+        {player.phoneState === "searching" && <ActivityIndicator size="small" color="#9CA3AF" style={{ marginRight: 10 }} />}
+      </View>
+
+      {player.phoneState === "none" && (
+        <Text style={s.phoneNote}>
+          No Playon account on this number. Add their name above and they get a profile of
+          their own — when they sign up with this number, the stats follow them.
+        </Text>
       )}
     </View>
   );
@@ -382,6 +495,14 @@ const s = StyleSheet.create({
   searchInputWrap: { flex: 1, flexDirection: "row", alignItems: "center", borderColor: "#E5E7EB", borderWidth: 1, borderRadius: 10, backgroundColor: "#fff" },
   searchInput: { flex: 1, fontSize: 14, color: "#111827", paddingVertical: 12, paddingHorizontal: 8 },
   removeBtn: { padding: 6 },
+
+  phoneRow: {
+    flexDirection: "row", alignItems: "center", marginTop: 8,
+    borderColor: "#E5E7EB", borderWidth: 1, borderRadius: 10, backgroundColor: "#fff",
+  },
+  phonePrefix: { fontSize: 14, color: MUTED, fontWeight: "600", paddingLeft: 12 },
+  phoneInput:  { flex: 1, fontSize: 14, color: "#111827", paddingVertical: 12, paddingHorizontal: 8 },
+  phoneNote:   { fontSize: 11.5, color: MUTED, lineHeight: 16, marginTop: 6, paddingHorizontal: 2 },
 
   dropdown: {
     backgroundColor: "#fff", borderRadius: 10, borderColor: "#E5E7EB", borderWidth: 1, marginTop: 4, overflow: "hidden",

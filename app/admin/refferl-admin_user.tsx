@@ -27,11 +27,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
-const DARK   = "#0B1220";
+const DARK   = "#0A0F1E";
 const ACCENT = "#7C3AED";
-const GREEN  = "#059669";
+const GREEN  = "#16A34A";
 const GOLD   = "#D97706";
-const GRAY1  = "#F5F6FA";
+const GRAY1  = "#F4F6FA";
 const GRAY2  = "#E5E7EB";
 const GRAY3  = "#9CA3AF";
 
@@ -164,7 +164,7 @@ export default function ReferralAdminScreen() {
       {/* ── Header ── */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={10}>
-          <Ionicons name="chevron-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle}>Referral Control</Text>
@@ -197,7 +197,7 @@ export default function ReferralAdminScreen() {
             value={enabled}
             onValueChange={setEnabled}
             trackColor={{ false: GRAY2, true: GREEN + "80" }}
-            thumbColor={enabled ? GREEN : "#fff"}
+            thumbColor={enabled ? GREEN : "#FFFFFF"}
           />
         </View>
 
@@ -241,7 +241,7 @@ export default function ReferralAdminScreen() {
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator size="small" color="#fff" />
+              ? <ActivityIndicator size="small" color="#FFFFFF" />
               : <Text style={s.saveBtnTxt}>Save Settings</Text>}
           </TouchableOpacity>
         </View>
@@ -311,18 +311,18 @@ const s = StyleSheet.create({
 
   header:      { backgroundColor: DARK, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   backBtn:     { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#fff" },
-  headerSub:   { fontSize: 12, color: "#94A3B8", marginTop: 2 },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: "#FFFFFF" },
+  headerSub:   { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
   headerIcon:  { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.08)", alignItems: "center", justifyContent: "center" },
 
-  statusCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fff", borderRadius: 16, borderWidth: 1.5, padding: 14, gap: 10 },
+  statusCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1.5, padding: 14, gap: 10 },
   statusLeft: { flexDirection: "row", alignItems: "flex-start", gap: 10, flex: 1 },
   statusDot:  { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
   statusTitle:{ fontSize: 15, fontWeight: "800", color: DARK },
   statusSub:  { fontSize: 12, color: "#6B7280", marginTop: 3, lineHeight: 17 },
   statusTime: { fontSize: 11, color: GRAY3, marginTop: 4 },
 
-  card:      { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, padding: 16, marginTop: 14 },
+  card:      { backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, padding: 16, marginTop: 14 },
   cardTitle: { fontSize: 15, fontWeight: "800", color: DARK },
   cardSub:   { fontSize: 12, color: "#6B7280", marginTop: 4, lineHeight: 17 },
 
@@ -334,22 +334,22 @@ const s = StyleSheet.create({
   presetChip:      { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 99, backgroundColor: GRAY1, borderWidth: 1, borderColor: GRAY2 },
   presetChipActive:{ backgroundColor: DARK, borderColor: DARK },
   presetTxt:       { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  presetTxtActive: { color: "#fff" },
+  presetTxtActive: { color: "#FFFFFF" },
 
   saveBtn:    { backgroundColor: DARK, borderRadius: 12, paddingVertical: 13, alignItems: "center", marginTop: 16 },
-  saveBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  saveBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
 
   statsRow: { flexDirection: "row", gap: 8, marginTop: 14 },
-  statBox:  { flex: 1, backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: GRAY2, paddingVertical: 12, alignItems: "center" },
+  statBox:  { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 14, borderWidth: 1, borderColor: GRAY2, paddingVertical: 12, alignItems: "center" },
   statNum:  { fontSize: 18, fontWeight: "800", color: DARK },
   statLabel:{ fontSize: 10, color: GRAY3, fontWeight: "700", marginTop: 2 },
 
   sectionTitle: { fontSize: 15, fontWeight: "800", color: DARK, marginTop: 22, marginBottom: 10 },
 
-  emptyCard: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, alignItems: "center", paddingVertical: 26 },
+  emptyCard: { backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, alignItems: "center", paddingVertical: 26 },
   emptyTxt:  { fontSize: 13, color: GRAY3, marginTop: 8, fontWeight: "600" },
 
-  list:     { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, overflow: "hidden" },
+  list:     { backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: GRAY2, overflow: "hidden" },
   row:      { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
   rowDot:   { width: 8, height: 8, borderRadius: 4 },
   rowName:  { fontSize: 13, fontWeight: "700", color: DARK },

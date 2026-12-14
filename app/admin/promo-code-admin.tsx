@@ -257,7 +257,7 @@ export default function AdminPromoCodes() {
               </View>
               <Switch
                 value={item.active} onValueChange={() => toggleActive(item)}
-                trackColor={{ false: "#E5E7EB", true: GREEN }} thumbColor="#fff"
+                trackColor={{ false: "#E5E7EB", true: GREEN }} thumbColor="#FFFFFF"
                 style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
               />
             </View>
@@ -369,7 +369,7 @@ export default function AdminPromoCodes() {
                 {[
                   { label: "Total",      value: promos.length,                                                    color: "#60A5FA" },
                   { label: "Active",     value: promos.filter(p => p.active && !isExpired(p.validTo)).length,    color: GREEN    },
-                  { label: "Expired",    value: promos.filter(p => isExpired(p.validTo)).length,                 color: "#F87171" },
+                  { label: "Expired",    value: promos.filter(p => isExpired(p.validTo)).length,                 color: "#EF4444" },
                   { label: "Total uses", value: promos.reduce((a, p) => a + (p.usedCount || 0), 0),              color: "#FBBF24" },
                 ].map(st => (
                   <View key={st.label} style={s.heroStat}>
@@ -389,7 +389,7 @@ export default function AdminPromoCodes() {
                 />
               </View>
               <TouchableOpacity style={s.addBtn} onPress={openCreate}>
-                <Ionicons name="add" size={22} color="#fff" />
+                <Ionicons name="add" size={22} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
 
@@ -637,7 +637,7 @@ export default function AdminPromoCodes() {
 
                   {form.slotTo !== null && (
                     <TouchableOpacity style={m.addSlotBtn} onPress={handleAddSlot}>
-                      <Ionicons name="add-circle-outline" size={15} color="#fff" />
+                      <Ionicons name="add-circle-outline" size={15} color="#FFFFFF" />
                       <Text style={m.addSlotBtnTxt}>Add</Text>
                     </TouchableOpacity>
                   )}
@@ -664,7 +664,7 @@ export default function AdminPromoCodes() {
                         onPress={() => setForm(f => ({ ...f, targetSlots: f.targetSlots.filter(s => s !== slot) }))}
                       >
                         <Text style={m.turfChipTxtActive}>{slot}</Text>
-                        <Ionicons name="close" size={11} color="#fff" style={{ marginLeft: 4 }} />
+                        <Ionicons name="close" size={11} color="#FFFFFF" style={{ marginLeft: 4 }} />
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -726,7 +726,7 @@ export default function AdminPromoCodes() {
                       }))}
                     >
                       <Text style={[m.turfChipTxt, sel && m.turfChipTxtActive]}>{t.name}</Text>
-                      {sel && <Ionicons name="checkmark" size={11} color="#fff" style={{ marginLeft: 4 }} />}
+                      {sel && <Ionicons name="checkmark" size={11} color="#FFFFFF" style={{ marginLeft: 4 }} />}
                     </TouchableOpacity>
                   );
                 })}
@@ -766,9 +766,9 @@ export default function AdminPromoCodes() {
                 onPress={handleSave} disabled={saving}
               >
                 {saving
-                  ? <ActivityIndicator color="#fff" />
+                  ? <ActivityIndicator color="#FFFFFF" />
                   : <>
-                    <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                    <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
                     <Text style={m.saveBtnTxt}>Create Promo Code</Text>
                   </>
                 }
@@ -789,37 +789,37 @@ export default function AdminPromoCodes() {
 // ── List screen styles ────────────────────────────────────────────────────────
 // =============================================================================
 const s = StyleSheet.create({
-  safe:    { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:    { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap:{ flex: 1, justifyContent: "center", alignItems: "center" },
   list:    { paddingBottom: 100 },
 
   hero:        { backgroundColor: DARK, paddingHorizontal: 20, paddingBottom: 28, overflow: "hidden" },
   heroGlow:    { position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(14,165,164,0.15)" },
-  heroTag:     { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle:   { color: "#fff", fontSize: 28, fontWeight: "900", marginTop: 4 },
+  heroTag:     { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle:   { color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 },
   heroStats:   { flexDirection: "row", gap: 8, marginTop: 18, flexWrap: "wrap" },
   heroStat:    { backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, alignItems: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
   heroStatVal: { fontSize: 18, fontWeight: "900" },
   heroStatLbl: { color: "#9CA3AF", fontSize: 10, fontWeight: "600", marginTop: 2 },
 
   toolbar:     { flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
-  searchWrap:  { flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: "#E5E7EB" },
+  searchWrap:  { flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: "#E5E7EB" },
   searchInput: { flex: 1, paddingVertical: 12, fontSize: 14, color: "#111827" },
   addBtn:      { backgroundColor: DARK, width: 46, height: 46, borderRadius: 14, justifyContent: "center", alignItems: "center" },
 
   tabRow:       { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
-  tab:          { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB" },
+  tab:          { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB" },
   tabActive:    { backgroundColor: DARK, borderColor: DARK },
   tabTxt:       { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  tabTxtActive: { color: "#fff" },
+  tabTxtActive: { color: "#FFFFFF" },
 
-  card:    { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 12, borderRadius: 18, flexDirection: "row", overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
+  card:    { backgroundColor: "#FFFFFF", marginHorizontal: 16, marginBottom: 12, borderRadius: 18, flexDirection: "row", overflow: "hidden", borderWidth: 1, borderColor: "#E5E7EB", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
   cardBar: { width: 4 },
   cardBody:{ flex: 1, padding: 14 },
 
   cardTop:      { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   codeTag:      { backgroundColor: DARK, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10 },
-  codeTxt:      { color: "#fff", fontWeight: "900", fontSize: 16, letterSpacing: 1 },
+  codeTxt:      { color: "#FFFFFF", fontWeight: "900", fontSize: 16, letterSpacing: 1 },
   cardTopRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusPill:   { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   pillOn:       { backgroundColor: "#DCFCE7" },
@@ -846,7 +846,7 @@ const s = StyleSheet.create({
   deleteBtn:    { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-end", marginTop: 10, backgroundColor: "#FEF2F2", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   deleteBtnTxt: { fontSize: 11, fontWeight: "700", color: "#DC2626" },
 
-  empty:      { margin: 16, backgroundColor: "#fff", borderRadius: 20, padding: 32, alignItems: "center" },
+  empty:      { margin: 16, backgroundColor: "#FFFFFF", borderRadius: 20, padding: 32, alignItems: "center" },
   emptyTitle: { fontSize: 16, fontWeight: "800", color: "#374151", marginTop: 4 },
   emptySub:   { fontSize: 13, color: "#9CA3AF", marginTop: 4 },
 });
@@ -856,7 +856,7 @@ const s = StyleSheet.create({
 // =============================================================================
 const m = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet:    { backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "94%" },
+  sheet:    { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 34 : 20, maxHeight: "94%" },
   handle:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 16 },
 
   title: { fontSize: 22, fontWeight: "900", color: "#111827" },
@@ -869,37 +869,37 @@ const m = StyleSheet.create({
   seg:           { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   segActive:     { backgroundColor: DARK, borderColor: DARK },
   segTxt:        { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  segTxtActive:  { color: "#fff" },
+  segTxtActive:  { color: "#FFFFFF" },
 
   turfGrid:        { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
   turfChip:        { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB", flexDirection: "row", alignItems: "center" },
   turfChipActive:  { backgroundColor: DARK, borderColor: DARK },
   turfChipTxt:     { fontSize: 12, fontWeight: "700", color: "#374151" },
-  turfChipTxtActive: { color: "#fff" },
+  turfChipTxtActive: { color: "#FFFFFF" },
 
   // ── Slot picker ──────────────────────────────────────────────────────────
   pickerSection:  { backgroundColor: "#F9FAFB", borderRadius: 14, padding: 12, marginTop: 10, borderWidth: 1, borderColor: "#E5E7EB" },
   pickerLabel:    { fontSize: 10, fontWeight: "800", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 },
-  timeChip:       { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E5E7EB", marginRight: 7, alignItems: "center", minWidth: 72 },
+  timeChip:       { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#E5E7EB", marginRight: 7, alignItems: "center", minWidth: 72 },
   timeChipActive: { backgroundColor: DARK, borderColor: DARK },
   timeChipTxt:    { fontSize: 12, fontWeight: "800", color: "#374151" },
-  timeChipTxtActive: { color: "#fff" },
+  timeChipTxtActive: { color: "#FFFFFF" },
 
   slotActionRow:   { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
   slotPreviewBadge:{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(14,165,164,0.10)", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: ACCENT },
   slotPreviewTxt:  { fontSize: 13, fontWeight: "800", color: ACCENT },
   addSlotBtn:      { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: DARK, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
-  addSlotBtnTxt:   { color: "#fff", fontWeight: "800", fontSize: 13 },
+  addSlotBtnTxt:   { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
 
   // ── Preview box ──────────────────────────────────────────────────────────
   preview:      { backgroundColor: "#F0FDF4", borderRadius: 14, padding: 14, marginTop: 16, borderWidth: 1, borderColor: "#BBF7D0", alignItems: "center" },
   previewTitle: { fontSize: 10, fontWeight: "800", color: "#15803D", textTransform: "uppercase", letterSpacing: 1 },
-  previewCode:  { fontSize: 26, fontWeight: "900", color: "#0F172A", marginTop: 6, letterSpacing: 2 },
+  previewCode:  { fontSize: 26, fontWeight: "900", color: "#0A0F1E", marginTop: 6, letterSpacing: 2 },
   previewDesc:  { fontSize: 14, fontWeight: "700", color: "#15803D", marginTop: 4 },
   previewMeta:  { fontSize: 11, color: "#6B7280", marginTop: 3 },
 
   saveBtn:    { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: DARK, paddingVertical: 15, borderRadius: 16, marginTop: 20 },
-  saveBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   cancelBtn:  { backgroundColor: "#F3F4F6", paddingVertical: 14, borderRadius: 16, alignItems: "center", marginTop: 10 },
   cancelBtnTxt:{ color: "#374151", fontWeight: "700", fontSize: 15 },
 });

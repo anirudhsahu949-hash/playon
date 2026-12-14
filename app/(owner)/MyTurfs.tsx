@@ -237,8 +237,15 @@ export default function MyTurfs() {
     return () => sub.remove();
   }, [current, goBack]);
 
-  // iOS swipe-back would leave the whole route — only allow it on the list
-  useEffect(() => { (navigation as any).setOptions?.({ gestureEnabled: !current }); }, [navigation, current]);
+  // iOS swipe-back would leave the whole route — only allow it on the list.
+  // The nav bar belongs to the list too: everything pushed onto the stack is a full
+  // screen with its own back button, so the bar goes away while one of those is open.
+  useEffect(() => {
+    (navigation as any).setOptions?.({
+      gestureEnabled: !current,
+      tabBarStyle: current ? { display: "none" } : undefined,
+    });
+  }, [navigation, current]);
 
   const fetchAll = useCallback(async (isRefresh = false) => {
     const uid = auth.currentUser?.uid;
@@ -444,20 +451,23 @@ function Note({ text, tone = "grey" }: { text: string; tone?: "grey" | "green" |
   );
 }
 
+/** Only on screen while there is something to save. Opening a screen and changing nothing
+ *  leaves the bottom clear; the bar appears on the first edit and goes once the save lands. */
 function SaveBar({ dirty, summary, onDiscard, onSave, saving }: {
   dirty: boolean; summary: string; onDiscard: () => void; onSave: () => void; saving?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  if (!dirty && !saving) return null;
   return (
     <View style={[k.saveBar, { paddingBottom: insets.bottom + 14 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[k.saveState, { color: dirty ? C.AMBER : C.MUTE }]}>{dirty ? "Unsaved changes" : "All changes saved"}</Text>
+        <Text style={[k.saveState, { color: C.AMBER }]}>Unsaved changes</Text>
         <Text style={k.saveSummary} numberOfLines={1}>{summary}</Text>
       </View>
-      <TouchableOpacity style={[k.ghostBtn, !dirty && { opacity: 0.5 }]} onPress={onDiscard} disabled={!dirty || saving}>
+      <TouchableOpacity style={[k.ghostBtn, saving && { opacity: 0.5 }]} onPress={onDiscard} disabled={saving}>
         <Text style={k.ghostText}>Discard</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={[k.saveBtn, (!dirty || saving) && { opacity: 0.5 }]} onPress={onSave} disabled={!dirty || saving}>
+      <TouchableOpacity style={[k.saveBtn, saving && { opacity: 0.5 }]} onPress={onSave} disabled={saving}>
         {saving ? <ActivityIndicator color="#fff" /> : <Text style={k.saveText}>Save</Text>}
       </TouchableOpacity>
     </View>
@@ -554,9 +564,6 @@ function ListView({ turfs, operators, liveOffers, refreshing, onRefresh, onBack,
       <StatusBar barStyle="light-content" backgroundColor={C.BRAND} />
       <View style={[ls.header, { paddingTop: insets.top + 10 }]}>
         <View style={ls.headerRow}>
-          <TouchableOpacity style={k.backBtn} onPress={onBack} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={20} color="#fff" />
-          </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={ls.kicker}>OWNER</Text>
             <Text style={ls.title}>My Turfs</Text>
@@ -567,7 +574,6 @@ function ListView({ turfs, operators, liveOffers, refreshing, onRefresh, onBack,
         </View>
         <View style={ls.chipRow}>
           <StatChip value={liveCount} label="live" />
-          <StatChip value={activeOps} label={activeOps === 1 ? "operator" : "operators"} />
           <StatChip value={alerts} label={alerts === 1 ? "alert" : "alerts"} color={alerts ? "#FCA5A5" : "#4ADE80"} />
         </View>
       </View>
@@ -699,12 +705,9 @@ function HubView({ turf: t, operators, offerCount, onBack, onOpen, onOffers, ref
   onOffers: () => void; refreshing: boolean; onRefresh: () => void;
 }) {
   const open = t.openingTime ?? 6, close = t.closingTime ?? 23;
-  const late = close > 24;
   const weekend = todayIsWeekend();
   const assigned = operators.filter(o => getTurfOperatorIds(t).includes(o.id));
   const st = statusDef(t.status);
-  const flex = t.flexibleSlotsEnabled !== false, quick = t.quickSlotsEnabled !== false;
-  const slabCount = (weekend ? t.priceSlabs?.weekend : t.priceSlabs?.weekday)?.length || 0;
 
   type Seg = { hrs: number; rate: number; late: boolean };
   const segs: Seg[] = [];
@@ -742,7 +745,7 @@ function HubView({ turf: t, operators, offerCount, onBack, onOpen, onOffers, ref
               );
             })}
           </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
             {[open, mid, close].map((h, i) => <Text key={i} style={hs.axis}>{shortClock(h)}</Text>)}
           </View>
         </TouchableOpacity>
@@ -750,18 +753,12 @@ function HubView({ turf: t, operators, offerCount, onBack, onOpen, onOffers, ref
         <Text style={[k.sectionTitle, { marginTop: 4 }]}>MANAGE THIS TURF</Text>
 
         <View style={hs.grid}>
-          <Tile icon="pricetag-outline" bg={C.GREEN_M} color={C.GREEN_D} title="Pricing" onPress={() => onOpen("pricing")}
-            value={`${money(t.dayPrice || 0)} day · ${money(t.nightPrice || 0)} night${t.advancePricingEnabled ? ` · ${slabCount} time slot${slabCount === 1 ? "" : "s"}` : ""}`} />
-          <Tile icon="time-outline" bg={C.PURPLE_M} color={C.PURPLE} title="Hours" onPress={() => onOpen("hours")}
-            value={`${clock(open)} – ${clock(close)}${late && t.lateCutoffHours ? ` · late booking closes ${clock(24 - t.lateCutoffHours)}` : ""}`} />
-          <Tile icon="flash-outline" bg={C.BLUE_M} color={C.BLUE} title="Booking style" onPress={() => onOpen("style")}
-            value={`${flex && quick ? "Flexible + Quick slots" : flex ? "Flexible time only" : "Quick slots only"} · ${durationLabel(t.slotDuration ?? 60)}`} />
-          <Tile icon="star-outline" bg={C.AMBER_M} color={C.AMBER} title="VCoin rewards" onPress={() => onOpen("vcoin")}
-            value={t.vcoinEnabled ? `On · ${t.vcoinRatePerHour || 0} coins per hour` : "Off · tap to turn on"} />
-          <Tile icon="people-outline" bg="#F1F5F9" color="#334155" title="Operators" onPress={() => onOpen("operators")} warn={!assigned.length}
-            value={assigned.length ? assigned.map(o => `${o.name || "Unnamed"}${o.status === "inactive" ? " (paused)" : ""}`).join(", ") : "None assigned · tap to add"} />
-          <Tile icon="gift-outline" bg={C.AMBER_M} color={C.AMBER} title="Offers" onPress={onOffers} dashed={!offerCount}
-            value={offerCount ? `${offerCount} live offer${offerCount === 1 ? "" : "s"}` : "None running · tap to add"} />
+          <Tile icon="pricetag-outline" bg={C.GREEN_M} color={C.GREEN_D} title="Pricing" onPress={() => onOpen("pricing")} />
+          <Tile icon="time-outline" bg={C.PURPLE_M} color={C.PURPLE} title="Hours" onPress={() => onOpen("hours")} />
+          <Tile icon="flash-outline" bg={C.BLUE_M} color={C.BLUE} title="Booking style" onPress={() => onOpen("style")} />
+          <Tile icon="star-outline" bg={C.AMBER_M} color={C.AMBER} title="VCoin rewards" onPress={() => onOpen("vcoin")} />
+          <Tile icon="people-outline" bg="#F1F5F9" color="#334155" title="Operators" onPress={() => onOpen("operators")} warn={!assigned.length} />
+          <Tile icon="gift-outline" bg={C.AMBER_M} color={C.AMBER} title="Offers" onPress={onOffers} dashed={!offerCount} />
         </View>
 
         <TouchableOpacity style={[k.card, hs.statusRow]} activeOpacity={0.85} onPress={() => onOpen("status")}>
@@ -777,13 +774,12 @@ function HubView({ turf: t, operators, offerCount, onBack, onOpen, onOffers, ref
   );
 }
 
-const Tile = ({ icon, bg, color, title, value, onPress, warn, dashed }: any) => (
+/** Icon beside the title, nothing under it. The prices card above already shows the rates
+ *  and the opening hours, and a tile that needs attention says so by its colour. */
+const Tile = ({ icon, bg, color, title, onPress, warn, dashed }: any) => (
   <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={[hs.tile, dashed && hs.tileDashed, warn && hs.tileWarn]}>
-    <View style={[k.iconBox, { width: 38, height: 38, backgroundColor: bg }]}><Ionicons name={icon} size={18} color={color} /></View>
-    <View>
-      <Text style={[hs.tileTitle, dashed && { color: C.AMBER_D }, warn && { color: C.RED_D }]}>{title}</Text>
-      <Text style={[hs.tileValue, dashed && { color: C.AMBER_D, fontWeight: "700" }, warn && { color: C.RED_D, fontWeight: "700" }]} numberOfLines={3}>{value}</Text>
-    </View>
+    <View style={[k.iconBox, { width: 34, height: 34, backgroundColor: bg }]}><Ionicons name={icon} size={16} color={color} /></View>
+    <Text style={[hs.tileTitle, dashed && { color: C.AMBER_D }, warn && { color: C.RED_D }]} numberOfLines={2}>{title}</Text>
   </TouchableOpacity>
 );
 
@@ -910,18 +906,17 @@ function PricingEditor({ turf, save, onClose, registerBack }: EditorProps) {
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="Pricing" onBack={guard.back} />
-      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Card>
           <Text style={k.cardTitle}>Base rate per hour</Text>
           <Text style={k.cardSub}>{adv ? "Used for any hour without a time slot below" : "What players pay per hour"}</Text>
-          <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
             <RateBox icon="sunny-outline" tint={C.AMBER_D} bg={C.AMBER_L} label={`DAY · ${clock(DAY_FROM)} – ${clock(NIGHT_FROM)}`} value={day} onChange={setDay} />
             <RateBox icon="moon-outline" tint={C.PURPLE} bg={C.PURPLE_L} label={`NIGHT · ${clock(NIGHT_FROM)} – ${clock(DAY_FROM)}`} value={night} onChange={setNight} />
           </View>
           <View style={ps.feeRow}>
             <View style={{ flex: 1 }}>
               <Text style={ps.feeTitle}>Advance to confirm booking</Text>
-              <Text style={k.cardSub}>Player pays this online, rest at the turf</Text>
             </View>
             <View style={ps.feeInputWrap}>
               <Text style={ps.rupee}>₹</Text>
@@ -1024,11 +1019,11 @@ function PricingEditor({ turf, save, onClose, registerBack }: EditorProps) {
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={[ps.stat, { backgroundColor: "#fff" }]}>
-            <Label>Peak rate</Label>
+            <Text style={ps.statLabel}>PEAK RATE</Text>
             <Text style={ps.statValue}>{money(peak)}/hr</Text>
           </View>
           <View style={[ps.stat, { backgroundColor: C.GREEN_L }]}>
-            <Label color={C.GREEN_D}>{`Full day, if sold out${adv ? ` · ${DAY_LABEL[tab]}` : ""}`}</Label>
+            <Text style={[ps.statLabel, { color: C.GREEN_D }]}>{`FULL DAY, IF SOLD OUT${adv ? ` · ${DAY_LABEL[tab].toUpperCase()}` : ""}`}</Text>
             <Text style={[ps.statValue, { color: C.GREEN_D }]}>{money(take)}</Text>
           </View>
         </View>
@@ -1050,8 +1045,8 @@ const RateBox = ({ icon, tint, bg, label, value, onChange }: any) => (
       <Ionicons name={icon} size={13} color={tint} />
       <Text style={[ps.rateLabel, { color: tint }]} numberOfLines={1}>{label}</Text>
     </View>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 3, marginTop: 6 }}>
-      <Text style={[ps.rupee, { fontSize: 18 }]}>₹</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 }}>
+      <Text style={[ps.rupee, { fontSize: 15 }]}>₹</Text>
       <TextInput style={ps.bigInput} keyboardType="number-pad" maxLength={6} value={value} onChangeText={(v: string) => onChange(v.replace(/[^0-9]/g, ""))} accessibilityLabel={label} />
     </View>
   </View>
@@ -1116,7 +1111,7 @@ function HoursEditor({ turf, save, onClose, registerBack }: EditorProps) {
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="Hours" onBack={guard.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} showsVerticalScrollIndicator={false}>
         <Card>
           <Text style={k.cardTitle}>When is the turf open?</Text>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
@@ -1242,7 +1237,7 @@ function StyleEditor({ turf, save, onClose, registerBack }: EditorProps) {
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="Booking style" onBack={guard.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} showsVerticalScrollIndicator={false}>
         <Text style={bs.intro}>Choose how players pick their time. You can keep both on.</Text>
 
         <Card style={[flex && bs.onCard]}>
@@ -1290,7 +1285,7 @@ function StyleEditor({ turf, save, onClose, registerBack }: EditorProps) {
 // ═════════════════════════════════════════════════════════════════════════════
 // 6 · VCOIN
 // ═════════════════════════════════════════════════════════════════════════════
-const COIN_VALUE = 0.5;          // ₹ per coin when a player redeems
+const COIN_VALUE = 1;            // ₹ per coin when a player redeems — matches wallet.tsx and turf/[id].tsx
 const COIN_PRESETS = [10, 25, 50, 100];
 
 function VCoinEditor({ turf, save, onClose, registerBack }: EditorProps) {
@@ -1323,7 +1318,7 @@ function VCoinEditor({ turf, save, onClose, registerBack }: EditorProps) {
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="VCoin rewards" onBack={guard.back} />
-      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
             <View style={vs.coin}><Text style={vs.coinText}>V</Text></View>
@@ -1365,9 +1360,6 @@ function VCoinEditor({ turf, save, onClose, registerBack }: EditorProps) {
                     <Text style={vs.earnWorth}>≈ {money(rate * h * COIN_VALUE)} off</Text>
                   </View>
                 ))}
-              </View>
-              <View style={{ marginTop: 12 }}>
-                <Note text={`Costs you about ${money(rate * COIN_VALUE)} per hour booked, paid back when the player returns.`} />
               </View>
             </Card>
           </>
@@ -1421,7 +1413,7 @@ function StatusEditor({ turf, save, onClose, registerBack }: EditorProps) {
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="Field status" onBack={guard.back} />
-      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View>
           <Text style={[k.sectionTitle, { marginBottom: 8 }]}>WHAT PLAYERS SEE</Text>
           <View style={ss.preview}>
@@ -1540,7 +1532,7 @@ function OperatorsEditor({ turf, save, onClose, registerBack, team, allTurfs, on
   return (
     <View style={k.screen}>
       <ScreenHeader kicker={turf.name} title="Operators" onBack={guard.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: 140 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={[k.body, { paddingBottom: dirty || flow.saving ? 140 : 40 }]} showsVerticalScrollIndicator={false}>
         <View style={os.sectionRow}>
           <Text style={k.sectionTitle}>RUNNING THIS TURF</Text>
           <Text style={os.hint}>{onTurf.length} operator{onTurf.length === 1 ? "" : "s"}</Text>
@@ -1636,7 +1628,7 @@ const k = StyleSheet.create({
   body: { padding: 16, gap: 14 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.PAGE },
   loadText: { marginTop: 12, fontSize: 14.5, color: C.SLATE, fontWeight: "600" },
-  header: { backgroundColor: C.BRAND, paddingHorizontal: 16, paddingBottom: 16, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, flexDirection: "row", alignItems: "center", gap: 12 },
+  header: { backgroundColor: C.BRAND, paddingHorizontal: 16, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   backBtn: { width: 44, height: 44, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   kicker: { fontSize: 10.5, letterSpacing: 1.3, fontWeight: "800", color: C.ON_BRAND },
   title: { fontSize: 21, fontWeight: "900", color: "#fff" },
@@ -1676,7 +1668,7 @@ const k = StyleSheet.create({
 
 // list
 const ls = StyleSheet.create({
-  header: { backgroundColor: C.BRAND, paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, gap: 10 },
+  header: { backgroundColor: C.BRAND, paddingHorizontal: 16, paddingBottom: 14, gap: 10 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   kicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: C.ON_BRAND },
   title: { fontSize: 20, fontWeight: "900", color: "#fff" },
@@ -1723,13 +1715,13 @@ const ls = StyleSheet.create({
 // hub
 const hs = StyleSheet.create({
   hint: { fontSize: 12, fontWeight: "700", color: C.MUTE },
-  strip: { flexDirection: "row", height: 40, borderRadius: 11, overflow: "hidden", marginTop: 12, gap: 2 },
+  strip: { flexDirection: "row", height: 30, borderRadius: 11, overflow: "hidden", marginTop: 10, gap: 2 },
   axis: { fontSize: 10.5, fontWeight: "700", color: C.MUTE },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
-  tile: { width: "48.5%", minHeight: 122, backgroundColor: C.CARD, borderRadius: 18, padding: 14, gap: 10, ...shadow },
+  tile: { width: "48.5%", height: 62, backgroundColor: C.CARD, borderRadius: 18, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 10, ...shadow },
   tileDashed: { backgroundColor: C.AMBER_L, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#FCD34D", shadowOpacity: 0, elevation: 0 },
   tileWarn: { backgroundColor: C.RED_L, borderWidth: 1.5, borderColor: "#FECACA", shadowOpacity: 0, elevation: 0 },
-  tileTitle: { fontSize: 14.5, fontWeight: "800", color: C.INK },
+  tileTitle: { flex: 1, fontSize: 13.5, fontWeight: "800", color: C.INK, lineHeight: 17 },
   tileValue: { fontSize: 12, fontWeight: "600", color: C.MUTE, marginTop: 2, lineHeight: 16 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   statusDot: { width: 12, height: 12, borderRadius: 6 },
@@ -1738,19 +1730,19 @@ const hs = StyleSheet.create({
 
 // pricing
 const ps = StyleSheet.create({
-  rateBox: { flex: 1, borderRadius: 14, padding: 12 },
+  rateBox: { flex: 1, borderRadius: 14, padding: 11 },
   rateLabel: { fontSize: 10.5, fontWeight: "800", flexShrink: 1 },
-  bigInput: { flex: 1, fontSize: 26, fontWeight: "800", color: C.INK, padding: 0 },
+  bigInput: { flex: 1, fontSize: 21, fontWeight: "800", color: C.INK, padding: 0 },
   rupee: { fontWeight: "800", color: C.MUTE, fontSize: 15 },
-  feeRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12, backgroundColor: C.SOFT, borderRadius: 14, padding: 12 },
+  feeRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10, backgroundColor: C.SOFT, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
   feeTitle: { fontSize: 13, fontWeight: "800", color: C.INK },
-  feeInputWrap: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#fff", borderRadius: 11, paddingHorizontal: 12, height: 44, width: 96, ...lift },
-  feeInput: { flex: 1, fontSize: 17, fontWeight: "800", color: C.INK, padding: 0 },
+  feeInputWrap: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#fff", borderRadius: 11, paddingHorizontal: 12, height: 42, width: 92, ...lift },
+  feeInput: { flex: 1, fontSize: 16, fontWeight: "800", color: C.INK, padding: 0 },
   seg: { flexDirection: "row", backgroundColor: C.PAGE, borderRadius: 13, padding: 4 },
   segBtn: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: "#fff", shadowColor: C.INK, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   segText: { fontSize: 13, fontWeight: "800" },
-  timeline: { flexDirection: "row", height: 46, borderRadius: 12, overflow: "hidden", gap: 2 },
+  timeline: { flexDirection: "row", height: 34, borderRadius: 12, overflow: "hidden", gap: 2 },
   axisRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 5 },
   axis: { fontSize: 10.5, fontWeight: "700", color: C.MUTE },
   coverage: { fontSize: 12, fontWeight: "800", marginTop: 8 },
@@ -1773,8 +1765,9 @@ const ps = StyleSheet.create({
   addText: { fontSize: 13, fontWeight: "800", color: C.GREEN_D },
   copyBtn: { flex: 1, height: 44, borderRadius: 999, borderWidth: 1, borderColor: "#D7DDE5", backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   copyText: { fontSize: 13, fontWeight: "800", color: "#334155" },
-  stat: { flex: 1, borderRadius: 16, padding: 14 },
-  statValue: { fontSize: 20, fontWeight: "800", color: C.INK, marginTop: 1 },
+  stat: { flex: 1, borderRadius: 16, padding: 12 },
+  statLabel: { fontSize: 10, letterSpacing: 0.7, fontWeight: "800", color: C.MUTE, marginBottom: 3 },
+  statValue: { fontSize: 17, fontWeight: "800", color: C.INK },
   foot: { fontSize: 12, fontWeight: "600", color: C.MUTE, textAlign: "center" },
 });
 
@@ -1812,19 +1805,19 @@ const bs = StyleSheet.create({
 
 // vcoin
 const vs = StyleSheet.create({
-  coin: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#FDE68A", borderWidth: 3, borderColor: "#F59E0B", alignItems: "center", justifyContent: "center" },
-  coinText: { fontSize: 22, fontWeight: "900", color: C.AMBER_D },
-  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8 },
-  toggleText: { fontSize: 13.5, fontWeight: "800" },
+  coin: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FDE68A", borderWidth: 3, borderColor: "#F59E0B", alignItems: "center", justifyContent: "center" },
+  coinText: { fontSize: 19, fontWeight: "900", color: C.AMBER_D },
+  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 7 },
+  toggleText: { fontSize: 13, fontWeight: "800" },
   stepper: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.SOFT, borderRadius: 16, padding: 6, marginTop: 12 },
-  stepBtn: { width: 56, height: 56, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...lift },
-  stepText: { fontSize: 24, color: C.INK },
-  bigInput: { fontSize: 32, fontWeight: "800", color: C.INK, textAlign: "center", padding: 0, minWidth: 80 },
-  unit: { fontSize: 11.5, fontWeight: "700", color: C.MUTE },
-  earn: { flex: 1, backgroundColor: C.AMBER_L, borderRadius: 14, padding: 12 },
-  earnHrs: { fontSize: 11.5, fontWeight: "800", color: C.AMBER_D },
-  earnCoins: { fontSize: 22, fontWeight: "800", color: C.INK, marginTop: 2 },
-  earnWorth: { fontSize: 11, fontWeight: "700", color: C.MUTE },
+  stepBtn: { width: 50, height: 50, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...lift },
+  stepText: { fontSize: 21, color: C.INK },
+  bigInput: { fontSize: 26, fontWeight: "800", color: C.INK, textAlign: "center", padding: 0, minWidth: 72 },
+  unit: { fontSize: 11, fontWeight: "700", color: C.MUTE },
+  earn: { flex: 1, backgroundColor: C.AMBER_L, borderRadius: 14, padding: 11 },
+  earnHrs: { fontSize: 11, fontWeight: "800", color: C.AMBER_D },
+  earnCoins: { fontSize: 19, fontWeight: "800", color: C.INK, marginTop: 1 },
+  earnWorth: { fontSize: 10.5, fontWeight: "700", color: C.MUTE },
 });
 
 // status

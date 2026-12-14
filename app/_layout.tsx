@@ -7,7 +7,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View, Text, TouchableOpacity, Linking } from 'react-native';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../firebaseConfig';
@@ -24,6 +24,9 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const router     = useRouter();
   const segments   = useSegments();
+  // The auth listener below is set up once, so it reads the current screen from a ref.
+  const segRef     = useRef(segments);
+  segRef.current   = segments;
 
   const [loading,        setLoading]        = useState(true);
   const [updateRequired, setUpdateRequired] = useState(false);
@@ -75,8 +78,11 @@ export default function RootLayout() {
           timeout,
         ]) as DocumentSnapshot;
 
-        if (!snap.exists()) {
-          router.replace('/(auth)/login');
+        // Signed in but the account isn't finished (new Google user, or signup
+        // closed halfway). Signup/login screens handle this themselves.
+        const unfinished = !snap.exists() || (snap.data().role === 'user' && !snap.data().phone);
+        if (unfinished) {
+          if (segRef.current[0] !== '(auth)') router.replace('/(auth)/signup?mode=complete');
           return;
         }
 
@@ -97,7 +103,9 @@ export default function RootLayout() {
           router.replace('/(owner)');
         } else if ((role === 'turf-operator' || role === 'operator') && segments[0] !== '(turf-operator)') {
           router.replace('/(turf-operator)');
-        } else if (role === 'league-owner' && segments[0] !== '(league-owner)') {
+        } else if (role === 'league-owner' && segments[0] !== '(league-owner)' && segments[0] !== '(playon-pro)') {
+          // League owners run their leagues with the same create / manage / scorer
+          // screens as everyone, which live in (playon-pro).
           router.replace('/(league-owner)');
         } else if (role === 'user' && segments[0] !== '(tabs)' && segments[0] !== '(playon-pro)') {
           router.replace('/(tabs)');

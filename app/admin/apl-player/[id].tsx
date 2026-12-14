@@ -24,9 +24,9 @@ const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
 
 const GREEN   = "#16A34A";
 const GREEN_D = "#15803D";
-const DARK    = "#0B1220";
+const DARK    = "#0A0F1E";
 const RED     = "#B91C1C";
-const BG      = "#F3F4F6";
+const BG      = "#F4F6FA";
 const BORDER  = "#E5E7EB";
 const MUTED   = "#6B7280";
 const INSTA   = "#C13584";
@@ -364,7 +364,7 @@ const s = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", flex: 1 },
 
   header: { backgroundColor: DARK, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  hBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: "#263349", backgroundColor: "#141E31", alignItems: "center", justifyContent: "center" },
+  hBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: "#1F2937", backgroundColor: "#111A2E", alignItems: "center", justifyContent: "center" },
   hTitle: { fontSize: 15.5, fontWeight: "700", color: "#FFFFFF" },
   hSub: { fontSize: 11.5, color: "#9CA3AF", marginTop: 2 },
   backBtn: { marginTop: 16, backgroundColor: DARK, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 12 },

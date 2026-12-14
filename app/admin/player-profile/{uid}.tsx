@@ -103,7 +103,7 @@ function primarySport(sports: string[]) {
 type PlayerHit = {
   uid:         string;
   displayName: string;
-  playonId:    string;
+  city:        string;
   sport:       string;
 };
 
@@ -133,7 +133,7 @@ export default function AdminPlayerProfiles() {
   const [battingHand,    setBattingHand]    = useState("");
   const [bowlingStyle,   setBowlingStyle]   = useState("");
   const [isPublic,       setIsPublic]       = useState(true);
-  const [playonId,       setPlayonId]       = useState(""); // display only
+  const [cityLabel,      setCityLabel]      = useState(""); // display only
 
   // Stat fields (strings so TextInput works cleanly)
   const [stMatches,  setStMatches]  = useState("0");
@@ -164,22 +164,18 @@ export default function AdminPlayerProfiles() {
         const term = text.trim().toLowerCase().replace(/^@/, "");
         if (term.length < 2) { setSearching(false); return; }
         const end  = term.slice(0, -1) + String.fromCharCode(term.charCodeAt(term.length - 1) + 1);
-        const [byName, byId] = await Promise.all([
-          getDocs(query(collection(db, "playerProfiles"),
-            where("displayNameLower", ">=", term), where("displayNameLower", "<", end), limit(SEARCH_LIMIT))),
-          getDocs(query(collection(db, "playerProfiles"),
-            where("playonId", ">=", term), where("playonId", "<", end), limit(SEARCH_LIMIT))),
-        ]);
+        const byName = await getDocs(query(collection(db, "playerProfiles"),
+          where("displayNameLower", ">=", term), where("displayNameLower", "<", end), limit(SEARCH_LIMIT)));
         const seen = new Set<string>();
         const hits: PlayerHit[] = [];
-        for (const snap of [...byName.docs, ...byId.docs]) {
+        for (const snap of byName.docs) {
           if (seen.has(snap.id)) continue;
           seen.add(snap.id);
           const d = snap.data();
           hits.push({
             uid:         snap.id,
-            displayName: d.displayName || d.playonId || "Unknown",
-            playonId:    d.playonId    || "",
+            displayName: d.displayName || "Unknown",
+            city:        d.city        || "",
             sport:       primarySport(d.sports || []),
           });
         }
@@ -203,7 +199,7 @@ export default function AdminPlayerProfiles() {
       const d  = snap.data();
       const st = d.stats || {};
       // Identity
-      setPlayonId(d.playonId        || "");
+      setCityLabel(d.city           || "");
       setDisplayName(d.displayName  || "");
       setBio(d.bio                  || "");
       setAge(d.age ? String(d.age)  : "");
@@ -302,7 +298,7 @@ export default function AdminPlayerProfiles() {
       {/* ── Header ── */}
        <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle}>Player Profiles</Text>
@@ -357,9 +353,7 @@ export default function AdminPlayerProfiles() {
                   <View style={{ flex: 1 }}>
                     <Text style={s.dropName}>{hit.displayName}</Text>
                     <Text style={s.dropSub}>
-                      {hit.playonId ? `@${hit.playonId}` : ""}
-                      {hit.playonId && hit.sport ? " · " : ""}
-                      {hit.sport}
+                      {[hit.city, hit.sport].filter(Boolean).join(" · ")}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
@@ -393,7 +387,7 @@ export default function AdminPlayerProfiles() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.playerCardName}>{displayName}</Text>
-                  <Text style={s.playerCardId}>@{playonId}</Text>
+                  {!!cityLabel && <Text style={s.playerCardId}>{cityLabel}</Text>}
                   <Text style={s.playerCardSport}>{primary || "No sport set"}</Text>
                 </View>
                 <TouchableOpacity onPress={clearPlayer} hitSlop={8}>
@@ -477,7 +471,7 @@ export default function AdminPlayerProfiles() {
               {/* Role */}
               {roles.length > 0 && (
                 <>
-                  <SectionHeader icon="shield-outline" label={`Role in ${primary}`} color="#059669" />
+                  <SectionHeader icon="shield-outline" label={`Role in ${primary}`} color="#16A34A" />
                   <View style={s.card}>
                     <View style={s.chipsWrap}>
                       {roles.map((r) => {
@@ -540,7 +534,7 @@ export default function AdminPlayerProfiles() {
               <SectionHeader
                 icon="stats-chart-outline"
                 label={`${primary || "General"} stats`}
-                color="#EA580C"
+                color="#D97706"
               />
               <View style={s.card}>
 
@@ -565,7 +559,7 @@ export default function AdminPlayerProfiles() {
                     <View style={[s.divider, { marginTop: 12 }]} />
                     <Text style={s.statsSubLabel}>Bowling</Text>
                     <View style={s.statsGrid}>
-                      <StatInput label="Wickets"  value={stWickets}  onChange={setStWickets}  accent="#059669" />
+                      <StatInput label="Wickets"  value={stWickets}  onChange={setStWickets}  accent="#16A34A" />
                     </View>
                   </>
                 )}
@@ -629,9 +623,9 @@ export default function AdminPlayerProfiles() {
                   activeOpacity={0.85}
                 >
                   {saving
-                    ? <ActivityIndicator color="#fff" />
+                    ? <ActivityIndicator color="#FFFFFF" />
                     : <>
-                        <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                        <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                         <Text style={s.saveBtnTxt}>Save {displayName}'s Profile</Text>
                       </>
                   }
@@ -711,7 +705,7 @@ function Divider() {
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F0F4F8" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
 
   header: {
     backgroundColor: DARK, flexDirection: "row", alignItems: "center", gap: 14,
@@ -719,7 +713,7 @@ const s = StyleSheet.create({
     paddingBottom: 18,
   },
   backBtn:     { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", justifyContent: "center", alignItems: "center" },
-  headerTitle: { color: "#fff", fontSize: 18, fontWeight: "900" },
+  headerTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
   headerSub:   { color: "#9CA3AF", fontSize: 12, marginTop: 2 },
 
   // Search
@@ -727,7 +721,7 @@ const s = StyleSheet.create({
   searchLabel:   { fontSize: 11, fontWeight: "700", color: "#6B7280", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    backgroundColor: "#fff", borderRadius: 14,
+    backgroundColor: "#FFFFFF", borderRadius: 14,
     borderWidth: 1, borderColor: "#E5E7EB",
     paddingHorizontal: 14, paddingVertical: Platform.OS === "android" ? 9 : 13,
   },
@@ -735,17 +729,17 @@ const s = StyleSheet.create({
 
   // Dropdown
   dropdown: {
-    backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB",
+    backgroundColor: "#FFFFFF", borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB",
     marginTop: 4, overflow: "hidden",
     shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 6,
   },
   dropItem:       { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
   dropItemBorder: { borderBottomColor: "#F3F4F6", borderBottomWidth: 1 },
   dropAvatar:     { width: 38, height: 38, borderRadius: 19, backgroundColor: DARK, alignItems: "center", justifyContent: "center" },
-  dropAvatarTxt:  { color: "#fff", fontWeight: "800", fontSize: 14 },
+  dropAvatarTxt:  { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   dropName:       { fontSize: 14, fontWeight: "700", color: DARK },
   dropSub:        { fontSize: 12, color: "#6B7280", marginTop: 2 },
-  dropEmpty:      { backgroundColor: "#fff", borderRadius: 12, padding: 14, marginTop: 4, alignItems: "center" },
+  dropEmpty:      { backgroundColor: "#FFFFFF", borderRadius: 12, padding: 14, marginTop: 4, alignItems: "center" },
   dropEmptyTxt:   { fontSize: 13, color: "#9CA3AF" },
 
   // Loading
@@ -756,11 +750,11 @@ const s = StyleSheet.create({
   playerCard: {
     flexDirection: "row", alignItems: "center", gap: 12,
     marginHorizontal: 16, marginTop: 16,
-    backgroundColor: "#fff", borderRadius: 16, padding: 14,
+    backgroundColor: "#FFFFFF", borderRadius: 16, padding: 14,
     borderWidth: 1.5, borderColor: "#BBF7D0",
   },
   playerAvatar:    { width: 48, height: 48, borderRadius: 24, backgroundColor: PURPLE, alignItems: "center", justifyContent: "center" },
-  playerAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 18 },
+  playerAvatarTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 18 },
   playerCardName:  { fontSize: 16, fontWeight: "800", color: DARK },
   playerCardId:    { fontSize: 12, color: "#6B7280", marginTop: 1 },
   playerCardSport: { fontSize: 12, color: GREEN, fontWeight: "600", marginTop: 2 },
@@ -773,7 +767,7 @@ const s = StyleSheet.create({
 
   // Card
   card: {
-    marginHorizontal: 16, backgroundColor: "#fff",
+    marginHorizontal: 16, backgroundColor: "#FFFFFF",
     borderRadius: 16, borderWidth: 1, borderColor: "#E5E7EB",
     paddingHorizontal: 16, paddingVertical: 14,
   },
@@ -816,8 +810,8 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: GREEN, borderRadius: 14, paddingVertical: 15,
   },
-  saveBtnTxt: { fontSize: 15, fontWeight: "800", color: "#fff" },
-  cancelBtn:  { alignItems: "center", paddingVertical: 13, borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB", backgroundColor: "#fff" },
+  saveBtnTxt: { fontSize: 15, fontWeight: "800", color: "#FFFFFF" },
+  cancelBtn:  { alignItems: "center", paddingVertical: 13, borderRadius: 14, borderWidth: 1, borderColor: "#E5E7EB", backgroundColor: "#FFFFFF" },
   cancelBtnTxt: { fontSize: 15, fontWeight: "600", color: "#6B7280" },
 
   // Empty

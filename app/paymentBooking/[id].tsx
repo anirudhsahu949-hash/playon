@@ -234,7 +234,17 @@ export default function BookingDetails() {
   // Option A: offer comes off what you pay at the turf → show the old amount crossed
   const oldAtTurf = offerDiscount > 0 && !fullPaid ? atTurf + offerDiscount : 0;
 
-  const turfName = booking.turfName || turf?.name || "the turf";
+  // A snooker / pool club books the same way a turf does and lands in the same
+  // bookings collection, so this one receipt serves both. Only the wording and
+  // the table line change.
+  const isClub    = booking.venueType === "snooker" || turf?.venueType === "snooker";
+  const place     = isClub ? "club" : "turf";
+  const PLACE     = isClub ? "CLUB" : "TURF";
+  const tableName = String(booking.tableName || "").trim();
+  const tableKind = String(booking.tableGroupLabel || "").trim();
+  const ratePerHr = Number(booking.ratePerHour || 0);
+
+  const turfName = booking.turfName || turf?.name || (isClub ? "the club" : "the turf");
   const location = booking.turfLocation || turf?.location || turf?.address || "";
   const dateTitle = day
     ? day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" }).toUpperCase()
@@ -250,7 +260,11 @@ export default function BookingDetails() {
   };
 
   const bookAgain = () => {
-    if (booking.turfId) router.push(`/turf/${booking.turfId}` as any);
+    if (!booking.turfId) return;
+    // Named-route form for the club: a plain "/turf/snooker/<id>" string gets
+    // matched against "turf/:id" first and opens the turf screen instead.
+    if (isClub) router.push({ pathname: "/turf/snooker/[id]", params: { id: booking.turfId } } as any);
+    else router.push(`/turf/${booking.turfId}` as any);
   };
 
   const cancelBooking = () => {
@@ -343,17 +357,34 @@ export default function BookingDetails() {
 
                 <View style={s.turfBox}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.infoLbl}>TURF</Text>
+                    <Text style={s.infoLbl}>{PLACE}</Text>
                     <Text style={s.infoVal} numberOfLines={2}>{turfName}</Text>
                     {!!location && <Text style={s.infoSub} numberOfLines={2}>{location}</Text>}
                   </View>
                   {!isCancelled && (
-                    <TouchableOpacity style={s.dirBtn} onPress={openDirections} accessibilityLabel="Directions to turf">
+                    <TouchableOpacity style={s.dirBtn} onPress={openDirections} accessibilityLabel={`Directions to ${place}`}>
                       <Ionicons name="navigate-outline" size={14} color={BRAND} />
                       <Text style={s.dirTxt}>Directions</Text>
                     </TouchableOpacity>
                   )}
                 </View>
+
+                {/* Clubs have many tables, so the receipt has to name the one
+                    that was booked — the server picked it at payment time. */}
+                {isClub && !!tableName && (
+                  <View style={[s.turfBox, { marginTop: 10 }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.infoLbl}>YOUR TABLE</Text>
+                      <Text style={s.infoVal} numberOfLines={1}>
+                        {tableName}{tableKind ? ` · ${tableKind}` : ""}
+                      </Text>
+                      {ratePerHr > 0 && <Text style={s.infoSub}>{rs(ratePerHr)}/hr</Text>}
+                    </View>
+                    <View style={s.tableIcon}>
+                      <Ionicons name="ellipse" size={16} color={BRAND} />
+                    </View>
+                  </View>
+                )}
               </View>
 
               <TearLine />
@@ -380,7 +411,7 @@ export default function BookingDetails() {
                 ) : atTurf > 0 ? (
                   <View style={s.dueBox}>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.dueLbl}>{status === "completed" ? "PAID AT TURF" : "PAY AT TURF"}</Text>
+                      <Text style={s.dueLbl}>{status === "completed" ? `PAID AT ${PLACE}` : `PAY AT ${PLACE}`}</Text>
                       <Text style={s.dueSub}>{status === "completed" ? "Game finished" : "Cash or UPI before the game"}</Text>
                     </View>
                     {oldAtTurf > 0 && <Text style={s.dueOld}>{rs(oldAtTurf)}</Text>}
@@ -391,7 +422,7 @@ export default function BookingDetails() {
                     <Ionicons name="checkmark-circle" size={22} color={BRAND} />
                     <View style={{ flex: 1 }}>
                       <Text style={[s.dueLbl, { color: BRAND }]}>FULLY PAID</Text>
-                      <Text style={[s.dueSub, { color: "#166534" }]}>Nothing to pay at the turf</Text>
+                      <Text style={[s.dueSub, { color: "#166534" }]}>Nothing to pay at the {place}</Text>
                     </View>
                   </View>
                 )}
@@ -403,7 +434,7 @@ export default function BookingDetails() {
                 <View style={s.idRow}>
                   <View style={s.idHead}>
                     <Text style={s.idLbl}>BOOKING ID</Text>
-                    <Text style={s.idHint}>Show this at the turf</Text>
+                    <Text style={s.idHint}>Show this at the {place}</Text>
                   </View>
                   <Text style={s.idVal} selectable>{booking.id}</Text>
                 </View>
@@ -705,6 +736,7 @@ const s = StyleSheet.create({
   infoSub: { fontSize: 11, fontWeight: "600", color: MUTED },
   dirBtn: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 11, borderRadius: 10, borderWidth: 1, borderColor: "#BBF7D0", backgroundColor: "#F0FDF4" },
   dirTxt: { fontSize: 12, fontWeight: "800", color: BRAND },
+  tableIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", alignItems: "center", justifyContent: "center" },
 
   tear: { height: 26, backgroundColor: "#fff", justifyContent: "center" },
   notch: { position: "absolute", top: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: BRAND },

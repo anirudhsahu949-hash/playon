@@ -14,11 +14,11 @@ import { db } from "../../firebaseConfig";
 import AdminNavBar from "./adminavabar";
 
 // ─── Tokens ───────────────────────────────────────────────────────────────────
-const DARK    = "#0B1220";
+const DARK    = "#0A0F1E";
 const WHITE   = "#FFFFFF";
-const GREEN   = "#4DB408";
-const GREEN_LT= "#EBF9E0";
-const BODY_BG = "#F5F6FA";
+const GREEN   = "#16A34A";
+const GREEN_LT= "#F0FDF4";
+const BODY_BG = "#F4F6FA";
 const GRAY1   = "#F3F4F6";
 const GRAY2   = "#E5E7EB";
 const GRAY3   = "#9CA3AF";
@@ -46,7 +46,7 @@ type FilterSource = "all" | TicketSource;
 const STATUS_CFG: Record<TicketStatus, { label: string; color: string; bg: string; icon: string }> = {
   "open":        { label: "Open",        color: "#DC2626", bg: "#FEE2E2", icon: "alert-circle"     },
   "in-progress": { label: "In Progress", color: "#D97706", bg: "#FEF3C7", icon: "time"             },
-  "resolved":    { label: "Resolved",    color: "#059669", bg: "#D1FAE5", icon: "checkmark-circle" },
+  "resolved":    { label: "Resolved",    color: "#16A34A", bg: "#DCFCE7", icon: "checkmark-circle" },
   "closed":      { label: "Closed",      color: GRAY4,     bg: GRAY1,     icon: "close-circle"     },
 };
 
@@ -282,8 +282,8 @@ function TicketDetailModal({ ticket, visible, onClose, onUpdated }: {
                 {!!phone && (
                   <>
                     <TouchableOpacity style={dm.contactBtn} onPress={() => Linking.openURL(`tel:${phone}`)}>
-                      <Ionicons name="call-outline" size={16} color="#059669" />
-                      <Text style={[dm.contactLbl, { color: "#059669" }]}>Call</Text>
+                      <Ionicons name="call-outline" size={16} color="#16A34A" />
+                      <Text style={[dm.contactLbl, { color: "#16A34A" }]}>Call</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={dm.contactBtn} onPress={() => {
                       const c = phone.replace(/\D/g, "");
@@ -569,10 +569,10 @@ export default function AdminSupport() {
             <View style={s.statsStrip}>
               {[
                 { val: counts.total,      lbl: "Total",       color: WHITE     },
-                { val: counts.open,       lbl: "Open",        color: "#F87171" },
+                { val: counts.open,       lbl: "Open",        color: "#EF4444" },
                 { val: counts.inProgress, lbl: "In Progress", color: "#FBBF24" },
-                { val: counts.resolved,   lbl: "Resolved",    color: "#4ADE80" },
-                { val: counts.closed,     lbl: "Closed",      color: "#94A3B8" },
+                { val: counts.resolved,   lbl: "Resolved",    color: "#22C55E" },
+                { val: counts.closed,     lbl: "Closed",      color: "#9CA3AF" },
               ].map((st, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <View style={s.stripDiv} />}
@@ -811,7 +811,7 @@ const s = StyleSheet.create({
   statsStrip: { flexDirection: "row", alignItems: "center", backgroundColor: DARK, paddingHorizontal: 16, paddingBottom: 12 },
   stripItem:  { flex: 1, alignItems: "center" },
   stripVal:   { fontSize: 14, fontWeight: "900" },
-  stripLbl:   { fontSize: 9, color: "#64748B", marginTop: 2, textAlign: "center" },
+  stripLbl:   { fontSize: 9, color: "#6B7280", marginTop: 2, textAlign: "center" },
   stripDiv:   { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.08)" },
 
   searchDark: { backgroundColor: DARK, paddingHorizontal: 16, paddingBottom: 20, paddingTop: 14 },

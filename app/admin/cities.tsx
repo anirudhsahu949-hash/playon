@@ -391,17 +391,17 @@ export default function AdminCities() {
         {/* Hero */}
         <View style={[s.hero, { paddingTop: insets.top + 12 }]}>
           <TouchableOpacity style={s.backBtn} onPress={() => router.back()} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={20} color="#fff" />
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={s.heroTag}>All India</Text>
           <Text style={s.heroTitle}>Cities</Text>
           <Text style={s.heroSub}>Choose where PlayOn is live. Every turf belongs to one city.</Text>
           <View style={s.heroStats}>
             {[
-              { label: "Live", value: liveCount, color: "#34D399" },
+              { label: "Live", value: liveCount, color: "#22C55E" },
               { label: "Coming soon", value: cities.filter((c) => c.status === "coming_soon").length, color: "#FBBF24" },
               { label: "Turfs", value: turfs.length, color: "#60A5FA" },
-              { label: "No city", value: untagged.length, color: untagged.length ? "#F87171" : "#9CA3AF" },
+              { label: "No city", value: untagged.length, color: untagged.length ? "#EF4444" : "#9CA3AF" },
             ].map((st) => (
               <View key={st.label} style={s.heroStat}>
                 <Text style={[s.heroStatValue, { color: st.color }]}>{st.value}</Text>
@@ -418,7 +418,7 @@ export default function AdminCities() {
             <Text style={s.setupTitle}>No cities yet</Text>
             <Text style={s.setupSub}>Start with Amravati. Your existing turfs will be tagged with it automatically.</Text>
             <TouchableOpacity style={[s.primaryBtn, busy && { opacity: 0.6 }]} onPress={setupAmravati} disabled={busy}>
-              {busy ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="flash-outline" size={17} color="#fff" /><Text style={s.primaryBtnTxt}>Set up Amravati</Text></>)}
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : (<><Ionicons name="flash-outline" size={17} color="#FFFFFF" /><Text style={s.primaryBtnTxt}>Set up Amravati</Text></>)}
             </TouchableOpacity>
           </View>
         )}
@@ -427,7 +427,7 @@ export default function AdminCities() {
         <View style={s.listHead}>
           <Text style={s.sectionLabel}>{cities.length} {cities.length === 1 ? "CITY" : "CITIES"}</Text>
           <TouchableOpacity style={s.addBtn} onPress={() => openAdd()}>
-            <Ionicons name="add" size={18} color="#fff" />
+            <Ionicons name="add" size={18} color="#FFFFFF" />
             <Text style={s.addBtnTxt}>Add City</Text>
           </TouchableOpacity>
         </View>
@@ -470,14 +470,14 @@ export default function AdminCities() {
               <View style={s.statusRow}>
                 {STATUS_ORDER.map((st) => (
                   <TouchableOpacity key={st} style={[s.statusChip, c.status === st && { backgroundColor: DARK, borderColor: DARK }]} onPress={() => setStatus(c, st)}>
-                    <Text style={[s.statusChipTxt, c.status === st && { color: "#fff" }]}>{CITY_STATUS_META[st].label}</Text>
+                    <Text style={[s.statusChipTxt, c.status === st && { color: "#FFFFFF" }]}>{CITY_STATUS_META[st].label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
               <View style={s.cardActions}>
                 <TouchableOpacity style={s.editBtn} onPress={() => openEdit(c)}>
-                  <Ionicons name="pencil-outline" size={14} color="#fff" />
+                  <Ionicons name="pencil-outline" size={14} color="#FFFFFF" />
                   <Text style={s.editBtnTxt}>Edit</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={s.deleteBtn} onPress={() => removeCity(c)} accessibilityLabel={`Delete ${c.name}`}>
@@ -498,7 +498,7 @@ export default function AdminCities() {
               </View>
               {autoTaggable.length > 0 && (
                 <TouchableOpacity style={[s.autoBtn, busy && { opacity: 0.6 }]} onPress={autoTagAll} disabled={busy}>
-                  <Ionicons name="sparkles-outline" size={14} color="#fff" />
+                  <Ionicons name="sparkles-outline" size={14} color="#FFFFFF" />
                   <Text style={s.autoBtnTxt}>Auto-tag {autoTaggable.length}</Text>
                 </TouchableOpacity>
               )}
@@ -540,7 +540,7 @@ export default function AdminCities() {
                   <Text style={s.turfLoc}>{w.count} player{w.count === 1 ? "" : "s"} waiting</Text>
                 </View>
                 <TouchableOpacity style={s.waitAddBtn} onPress={() => openAdd(w.name)}>
-                  <Ionicons name="add" size={14} color="#fff" />
+                  <Ionicons name="add" size={14} color="#FFFFFF" />
                   <Text style={s.waitAddTxt}>Add city</Text>
                 </TouchableOpacity>
               </View>
@@ -601,7 +601,7 @@ export default function AdminCities() {
                     <Text style={s.outlineBtnTxt}>Find from name</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[s.solidBtn, { flex: 1 }]} onPress={() => setShowMap(true)}>
-                    <Ionicons name="map-outline" size={15} color="#fff" />
+                    <Ionicons name="map-outline" size={15} color="#FFFFFF" />
                     <Text style={s.solidBtnTxt}>Drop pin</Text>
                   </TouchableOpacity>
                 </View>
@@ -646,11 +646,11 @@ export default function AdminCities() {
                     <Text style={s.toggleSub}>Shown when we can't tell where a player is.</Text>
                   </View>
                   <Switch value={form.isDefault} onValueChange={(v) => setForm((f) => ({ ...f, isDefault: v }))}
-                    trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#fff" />
+                    trackColor={{ false: "#E5E7EB", true: ACCENT }} thumbColor="#FFFFFF" />
                 </View>
 
                 <TouchableOpacity style={[s.primaryBtn, { marginTop: 20 }, busy && { opacity: 0.6 }]} onPress={confirmSave} disabled={busy}>
-                  {busy ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="checkmark-circle-outline" size={18} color="#fff" /><Text style={s.primaryBtnTxt}>{editing ? "Save Changes" : "Add City"}</Text></>)}
+                  {busy ? <ActivityIndicator color="#FFFFFF" /> : (<><Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" /><Text style={s.primaryBtnTxt}>{editing ? "Save Changes" : "Add City"}</Text></>)}
                 </TouchableOpacity>
                 <View style={{ height: 28 }} />
               </ScrollView>
@@ -693,30 +693,30 @@ export default function AdminCities() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F0F4F8" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   loadWrap: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: DARK },
   loadText: { marginTop: 12, color: "#9CA3AF", fontSize: 15, fontWeight: "600" },
 
   hero: { backgroundColor: DARK, paddingHorizontal: 20, paddingBottom: 22 },
   backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", alignItems: "center", marginBottom: 12 },
-  heroTag: { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
-  heroTitle: { color: "#fff", fontSize: 28, fontWeight: "900", marginTop: 4 },
+  heroTag: { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 },
   heroSub: { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
   heroStats: { flexDirection: "row", gap: 8, marginTop: 16 },
   heroStat: { flex: 1, backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 12, paddingVertical: 10, alignItems: "center" },
   heroStatValue: { fontSize: 20, fontWeight: "900" },
   heroStatLabel: { color: "#9CA3AF", fontSize: 10, fontWeight: "700", marginTop: 2 },
 
-  setupCard: { margin: 16, backgroundColor: "#fff", borderRadius: 18, padding: 20, alignItems: "center", borderWidth: 1, borderColor: "#E5E7EB" },
+  setupCard: { margin: 16, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 20, alignItems: "center", borderWidth: 1, borderColor: "#E5E7EB" },
   setupTitle: { fontSize: 18, fontWeight: "900", color: "#111827", marginTop: 8 },
   setupSub: { fontSize: 13, color: "#6B7280", textAlign: "center", marginTop: 6, lineHeight: 19, marginBottom: 14 },
 
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 },
   sectionLabel: { fontSize: 12, fontWeight: "800", color: "#6B7280", letterSpacing: 1 },
   addBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: DARK, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-  addBtnTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  addBtnTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
 
-  card: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 12, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#E5E7EB" },
+  card: { backgroundColor: "#FFFFFF", marginHorizontal: 16, marginBottom: 12, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#E5E7EB" },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   cityName: { fontSize: 18, fontWeight: "900", color: "#111827" },
   cityMeta: { fontSize: 12, color: "#6B7280", marginTop: 3, fontWeight: "600" },
@@ -733,16 +733,16 @@ const s = StyleSheet.create({
   statusChipTxt: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
   cardActions: { flexDirection: "row", gap: 8, marginTop: 10 },
   editBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: DARK, paddingVertical: 10, borderRadius: 12 },
-  editBtnTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  editBtnTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   deleteBtn: { width: 42, borderRadius: 12, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", alignItems: "center", justifyContent: "center" },
 
-  untaggedWrap: { marginHorizontal: 16, marginTop: 8, backgroundColor: "#FFF7ED", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#FED7AA" },
+  untaggedWrap: { marginHorizontal: 16, marginTop: 8, backgroundColor: "#FFFBEB", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#FDE68A" },
   untaggedHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
-  untaggedTitle: { fontSize: 15, fontWeight: "900", color: "#9A3412" },
-  untaggedSub: { fontSize: 12, color: "#C2410C", marginTop: 2 },
-  autoBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#EA580C", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  autoBtnTxt: { color: "#fff", fontSize: 12, fontWeight: "800" },
-  turfRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#fff", borderRadius: 12, padding: 10, marginTop: 6, borderWidth: 1, borderColor: "#FFEDD5" },
+  untaggedTitle: { fontSize: 15, fontWeight: "900", color: "#B45309" },
+  untaggedSub: { fontSize: 12, color: "#B45309", marginTop: 2 },
+  autoBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#D97706", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  autoBtnTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  turfRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 12, padding: 10, marginTop: 6, borderWidth: 1, borderColor: "#FEF3C7" },
   turfName: { fontSize: 14, fontWeight: "800", color: "#111827" },
   turfLoc: { fontSize: 11, color: "#6B7280", marginTop: 2 },
   sugBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DCFCE7", paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
@@ -750,23 +750,23 @@ const s = StyleSheet.create({
   pickBtn: { width: 34, height: 34, borderRadius: 9, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
 
   waitWrap: { marginHorizontal: 16, marginTop: 12, backgroundColor: "#EFF6FF", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#BFDBFE" },
-  waitTitle: { fontSize: 15, fontWeight: "900", color: "#1E3A8A" },
+  waitTitle: { fontSize: 15, fontWeight: "900", color: "#1D4ED8" },
   waitSub: { fontSize: 12, color: "#1D4ED8", marginTop: 2, marginBottom: 4 },
-  waitRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#fff", borderRadius: 12, padding: 10, marginTop: 6, borderWidth: 1, borderColor: "#DBEAFE" },
+  waitRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 12, padding: 10, marginTop: 6, borderWidth: 1, borderColor: "#DBEAFE" },
   waitAddBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#1D4ED8", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9 },
-  waitAddTxt: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  waitAddTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 
   sugList: { marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: "#E5E7EB", overflow: "hidden" },
-  sugRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#F3F4F6", backgroundColor: "#fff" },
+  sugRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#F3F4F6", backgroundColor: "#FFFFFF" },
   sugRowTxt: { fontSize: 14, fontWeight: "800", color: "#111827", flexShrink: 1 },
   sugRowState: { fontSize: 12, color: "#6B7280", marginLeft: "auto" },
 
-  helpBox: { flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 16, backgroundColor: "#F0FDFA", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#99F6E4" },
+  helpBox: { flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 16, backgroundColor: "#F0FDFA", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#CCFBF1" },
   helpTxt: { flex: 1, fontSize: 12, color: "#0F766E", lineHeight: 18, fontWeight: "600" },
 
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   backdropCenter: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 24 },
-  sheet: { backgroundColor: "#fff", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 30 : 16, maxHeight: "94%" },
+  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 30 : 16, maxHeight: "94%" },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", alignSelf: "center", marginBottom: 14 },
   sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   sheetTitle: { fontSize: 19, fontWeight: "900", color: "#111827" },
@@ -778,18 +778,18 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB" },
   chipOn: { backgroundColor: DARK, borderColor: DARK },
   chipTxt: { fontSize: 13, fontWeight: "700", color: "#6B7280" },
-  chipTxtOn: { color: "#fff" },
+  chipTxtOn: { color: "#FFFFFF" },
   outlineBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: ACCENT, paddingVertical: 11, borderRadius: 12 },
   outlineBtnTxt: { color: ACCENT, fontWeight: "800", fontSize: 13 },
   solidBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: ACCENT, paddingVertical: 11, borderRadius: 12 },
-  solidBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  solidBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#F9FAFB", borderRadius: 14, padding: 14, marginTop: 16, borderWidth: 1, borderColor: "#E5E7EB" },
   toggleLabel: { fontSize: 15, fontWeight: "800", color: "#111827" },
   toggleSub: { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
   primaryBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: DARK, paddingVertical: 15, borderRadius: 16, alignSelf: "stretch" },
-  primaryBtnTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },
+  primaryBtnTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 15 },
 
-  pickSheet: { backgroundColor: "#fff", borderRadius: 20, padding: 18 },
+  pickSheet: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18 },
   pickRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
   pickRowTxt: { fontSize: 15, fontWeight: "800", color: "#111827" },
   pickRowMeta: { fontSize: 11, color: "#9CA3AF", marginTop: 2 },

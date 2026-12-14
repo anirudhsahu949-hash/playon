@@ -1,7 +1,7 @@
 /**
  * (owner)/settlementscreen.tsx — Online money history (like PhonePe history)
  * • Top: Today (collecting) and Yesterday cards
- * • Turf chips → history of the last 15 days, "Show 15 more days" loads older
+ * • Turf chips, a date range and a rolling two-month window with paging
  * • Tap a day → day receipt: you receive, bookings, PCoin, VCoin, offers, booking list
  * Removed: payment type breakdown, fee table, custom range.
  * Needs the fixed Settlementhelpers.ts (turf hours, late-night day end, offers).
@@ -11,11 +11,13 @@ import {
   RefreshControl, BackHandler, Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
 import { auth, db } from "../../firebaseConfig";
 import { collection, getDocs, query, where, Timestamp, orderBy } from "firebase/firestore";
 import { Ionicons } from "@expo/vector-icons";
+import { hSwipeGuard } from "../../utils/ownerSwipe";
 import * as Sharing from "expo-sharing";
 import ViewShot from "react-native-view-shot";
 import {
@@ -35,7 +37,12 @@ const MUTED = "#64748B";
 const FAINT = "#94A3B8";
 const LINE = "#E2E8F0";
 
-const PAGE_DAYS = 15;
+// Fifteen days on open, and fifteen more each time. A wider default would
+// mean every owner pulling months of bookings out of Firestore on every
+// visit, most of which nobody reads. Anyone who needs further back picks
+// dates below, and that fetches exactly the days asked for — no more.
+const INITIAL_DAYS = 15;
+const MORE_DAYS = 15;
 const DAY = 86400000;
 
 const rs = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -53,6 +60,12 @@ function dayName(d: Date): string {
   return d.toLocaleDateString("en-IN", { weekday: "long" });
 }
 
+const sameDay = (a: Date, b: Date) => toMidnight(a).getTime() === toMidnight(b).getTime();
+const sameRange = (a: { from: Date; to: Date } | null, b: { from: Date; to: Date }) =>
+  !!a && sameDay(a.from, b.from) && sameDay(a.to, b.to);
+
+const endOfDay = (d: Date) => { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; };
+
 const PILL = {
   paid:     { label: "✓ Paid",       bg: "#DCFCE7", fg: BRAND },
   pending:  { label: "⏱ Pending",    bg: "#FEF3C7", fg: "#B45309" },
@@ -69,7 +82,10 @@ export default function SettlementScreen() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [turfs, setTurfs] = useState<Turf[]>([]);
   const [paidRecords, setPaidRecords] = useState<Record<string, any>>({});
-  const [days, setDays] = useState(PAGE_DAYS);
+  const [days, setDays] = useState(INITIAL_DAYS);
+  // null = the rolling window above. A range switches paging off.
+  const [range, setRange] = useState<{ from: Date; to: Date } | null>(null);
+  const [picking, setPicking] = useState<"from" | "to" | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -78,11 +94,11 @@ export default function SettlementScreen() {
   const [, setTick] = useState(0);
 
   // ── Load ──
-  const fetchBookings = useCallback(async (numDays: number) => {
+  const fetchBookings = useCallback(async (from: Date, to: Date) => {
     const uid = auth.currentUser?.uid;
     if (!uid) return [];
-    const start = toMidnight(new Date(Date.now() - (numDays - 1) * DAY));
-    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const start = toMidnight(from);
+    const end = endOfDay(to);
     const inRange = (b: Booking) => {
       const d = bookingDay(b);
       return !!d && d >= start && d <= end;
@@ -104,39 +120,66 @@ export default function SettlementScreen() {
     }
   }, []);
 
-  const loadAll = useCallback(async (numDays: number) => {
+  const loadAll = useCallback(async (from: Date, to: Date) => {
     const uid = auth.currentUser?.uid;
     if (!uid) return;
     const [b, t, p] = await Promise.all([
-      fetchBookings(numDays),
+      fetchBookings(from, to),
       fetchTurfs(uid).catch(() => [] as Turf[]),
       fetchSettlementRecords(uid).catch(() => ({})),
     ]);
     setBookings(b); setTurfs(t); setPaidRecords(p);
   }, [fetchBookings]);
 
+  // The window the screen is showing: a custom range if one is set, else the
+  // rolling two months (grown by MORE_DAYS each time "show more" is pressed).
+  const winFrom = range ? range.from : new Date(Date.now() - (days - 1) * DAY);
+  const winTo   = range ? range.to   : new Date();
+
   useEffect(() => {
     (async () => {
-      try { await loadAll(PAGE_DAYS); } catch (e) { console.log(e); }
+      try { await loadAll(new Date(Date.now() - (INITIAL_DAYS - 1) * DAY), new Date()); }
+      catch (e) { console.log(e); }
       finally { setLoading(false); }
     })();
   }, [loadAll]);
+
+  // Picking a range refetches; clearing it goes back to the rolling window.
+  const applyRange = useCallback(async (next: { from: Date; to: Date } | null) => {
+    setRange(next);
+    setLoadingMore(true);
+    try {
+      if (next) setBookings(await fetchBookings(next.from, next.to));
+      else { setDays(INITIAL_DAYS); setBookings(await fetchBookings(new Date(Date.now() - (INITIAL_DAYS - 1) * DAY), new Date())); }
+    } catch { Alert.alert("Error", "Could not load those dates."); }
+    finally { setLoadingMore(false); }
+  }, [fetchBookings]);
 
   // status changes (Collecting → Pending) when a turf closes
   useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 60000); return () => clearInterval(t); }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    try { await loadAll(days); } catch (e) { console.log(e); }
+    try { await loadAll(winFrom, winTo); } catch (e) { console.log(e); }
     finally { setRefreshing(false); }
   };
 
   const showMore = async () => {
-    const next = days + PAGE_DAYS;
+    const next = days + MORE_DAYS;
     setLoadingMore(true);
-    try { setBookings(await fetchBookings(next)); setDays(next); }
-    catch { Alert.alert("Error", "Could not load older days."); }
+    try {
+      setBookings(await fetchBookings(new Date(Date.now() - (next - 1) * DAY), new Date()));
+      setDays(next);
+    } catch { Alert.alert("Error", "Could not load older days."); }
     finally { setLoadingMore(false); }
+  };
+
+  // Month presets — the two an owner actually asks for when settling up.
+  const monthRange = (back: number) => {
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    const to = back === 0 ? now : new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from, to };
   };
 
   // ── Day receipt open: Back closes it (Android) and swipe-back is off (iPhone) ──
@@ -167,7 +210,7 @@ export default function SettlementScreen() {
   const today = sumDay(todayMs);
   const yesterday = sumDay(todayMs - DAY);
 
-  const rangeStart = new Date(todayMs - (days - 1) * DAY);
+  const rangeStart = toMidnight(winFrom);
   const turfChips = turfs.length > 1 ? [{ id: "all", name: "All turfs" }, ...turfs.map(t => ({ id: t.id, name: t.name || "Turf" }))] : [];
   const opened = openKey ? all.find(d => d.key === openKey) ?? null : null;
 
@@ -176,7 +219,7 @@ export default function SettlementScreen() {
       <View style={s.center}>
         <StatusBar barStyle="dark-content" />
         <ActivityIndicator size="large" color={BRAND} />
-        <Text style={s.loadTxt}>Loading settlements…</Text>
+        <Text style={s.loadTxt}>Loading transactions…</Text>
       </View>
     );
   }
@@ -198,32 +241,13 @@ export default function SettlementScreen() {
         {/* ── Header ── */}
         <View style={[s.header, { paddingTop: insets.top + 10 }]}>
           <View style={s.headRow}>
-            <TouchableOpacity style={s.hBtn} onPress={() => router.back()} accessibilityLabel="Back">
-              <Ionicons name="arrow-back" size={20} color="#fff" />
-            </TouchableOpacity>
             <View style={{ flex: 1 }}>
-              <Text style={s.kicker}>OWNER · ONLINE MONEY</Text>
-              <Text style={s.title}>Settlement</Text>
-            </View>
-          </View>
-
-          <View style={s.dayCards}>
-            <View style={[s.dayCard, { backgroundColor: "#fff" }]}>
-              <Text style={[s.dcLbl, { color: "#1D4ED8" }]}>● TODAY</Text>
-              <Text style={s.dcAmt} numberOfLines={1} adjustsFontSizeToFit>{rs(today.amount)}</Text>
-              <Text style={s.dcSub}>{today.count} booking{today.count === 1 ? "" : "s"}{today.count ? " · collecting" : ""}</Text>
-            </View>
-            <View style={[s.dayCard, { backgroundColor: "rgba(255,255,255,0.14)" }]}>
-              <Text style={[s.dcLbl, { color: ON_BRAND }]}>YESTERDAY</Text>
-              <Text style={[s.dcAmt, { color: "#fff" }]} numberOfLines={1} adjustsFontSizeToFit>{rs(yesterday.amount)}</Text>
-              <Text style={[s.dcSub, { color: yesterday.allPaid ? "#BBF7D0" : "#FDE68A" }]}>
-                {yesterday.count === 0 ? "No online bookings" : yesterday.allPaid ? "✓ Paid to your bank" : yesterday.collecting ? "● Still open" : "⏱ Payout pending"}
-              </Text>
+              <Text style={s.title}>Transactions</Text>
             </View>
           </View>
 
           {turfChips.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
+            <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
               {turfChips.map(c => {
                 const on = turfFilter === c.id;
                 return (
@@ -236,8 +260,63 @@ export default function SettlementScreen() {
           )}
         </View>
 
+        {/* ── Dates ── */}
+        <View style={s.filter}>
+          <View style={s.presets}>
+            {([
+              [`Last ${INITIAL_DAYS} days`, null],
+              ["This month", monthRange(0)],
+              ["Last month", monthRange(1)],
+            ] as [string, { from: Date; to: Date } | null][]).map(([label, r]) => {
+              const on = r ? sameRange(range, r) : !range;
+              return (
+                <TouchableOpacity key={label} style={[s.preset, on && s.presetOn]} onPress={() => applyRange(r)}>
+                  <Text style={[s.presetTxt, on && s.presetTxtOn]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={s.dateRow}>
+            <TouchableOpacity style={s.dateBtn} onPress={() => setPicking("from")}>
+              <Ionicons name="calendar-outline" size={14} color={SLATE} />
+              <Text style={s.dateBtnTxt}>{shortDate(winFrom)}</Text>
+            </TouchableOpacity>
+            <Text style={s.dateArrow}>to</Text>
+            <TouchableOpacity style={s.dateBtn} onPress={() => setPicking("to")}>
+              <Ionicons name="calendar-outline" size={14} color={SLATE} />
+              <Text style={s.dateBtnTxt}>{shortDate(winTo)}</Text>
+            </TouchableOpacity>
+            {!!range && (
+              <TouchableOpacity style={s.clearBtn} onPress={() => applyRange(null)} accessibilityLabel="Clear dates">
+                <Ionicons name="close" size={15} color="#B42318" />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {picking && (
+          <DateTimePicker
+            value={picking === "from" ? winFrom : winTo}
+            mode="date"
+            maximumDate={new Date()}
+            onChange={(e: any, picked?: Date) => {
+              setPicking(null);
+              if (e?.type === "dismissed" || !picked) return;
+              // Keep the two in order rather than refusing the tap.
+              const from = picking === "from" ? picked : winFrom;
+              const to   = picking === "to"   ? picked : winTo;
+              applyRange(from <= to ? { from, to } : { from: to, to: from });
+            }}
+          />
+        )}
+
         {/* ── History ── */}
-        <Text style={s.section}>LAST {days} DAYS · {shortDate(rangeStart)} – {shortDate(new Date())}</Text>
+        <Text style={s.section}>
+          {range
+            ? `${shortDate(winFrom)} – ${shortDate(winTo)}`
+            : `LAST ${days} DAYS · ${shortDate(rangeStart)} – ${shortDate(new Date())}`}
+        </Text>
 
         {list.length === 0 ? (
           <View style={s.empty}>
@@ -271,13 +350,15 @@ export default function SettlementScreen() {
           </View>
         )}
 
-        <TouchableOpacity style={[s.moreBtn, loadingMore && { opacity: 0.6 }]} onPress={showMore} disabled={loadingMore}>
-          {loadingMore ? <ActivityIndicator color={SLATE} size="small" /> : (
-            <Text style={s.moreTxt}>
-              Show {PAGE_DAYS} more days · {shortDate(new Date(rangeStart.getTime() - PAGE_DAYS * DAY))} – {shortDate(new Date(rangeStart.getTime() - DAY))}
-            </Text>
-          )}
-        </TouchableOpacity>
+        {!range && (
+          <TouchableOpacity style={[s.moreBtn, loadingMore && { opacity: 0.6 }]} onPress={showMore} disabled={loadingMore}>
+            {loadingMore ? <ActivityIndicator color={SLATE} size="small" /> : (
+              <Text style={s.moreTxt}>
+                Show {MORE_DAYS} more days · {shortDate(new Date(rangeStart.getTime() - MORE_DAYS * DAY))} – {shortDate(new Date(rangeStart.getTime() - DAY))}
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </View>
   );
@@ -452,9 +533,21 @@ function ZigZag() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: PAGE },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: PAGE },
+  filter:      { paddingHorizontal: 16, paddingTop: 14, gap: 10 },
+  presets:     { flexDirection: "row", gap: 8 },
+  preset:      { paddingHorizontal: 12, height: 34, borderRadius: 999, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#fff", justifyContent: "center" },
+  presetOn:    { borderColor: BRAND, backgroundColor: "#F0FDF4" },
+  presetTxt:   { fontSize: 12.5, fontWeight: "700", color: SLATE },
+  presetTxtOn: { color: BRAND },
+  dateRow:     { flexDirection: "row", alignItems: "center", gap: 8 },
+  dateBtn:     { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, borderRadius: 11, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#fff" },
+  dateBtnTxt:  { fontSize: 13, fontWeight: "800", color: INK },
+  dateArrow:   { fontSize: 12, fontWeight: "700", color: MUTED },
+  clearBtn:    { width: 40, height: 40, borderRadius: 11, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", justifyContent: "center", alignItems: "center" },
+
   loadTxt: { marginTop: 10, color: MUTED, fontSize: 15, fontWeight: "600" },
 
-  header: { backgroundColor: BRAND, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, paddingHorizontal: 16, paddingBottom: 16 },
+  header: { backgroundColor: BRAND, paddingHorizontal: 16, paddingBottom: 16 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   hBtn: { width: 44, height: 44, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   kicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: ON_BRAND },

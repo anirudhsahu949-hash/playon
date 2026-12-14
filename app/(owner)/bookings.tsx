@@ -21,6 +21,7 @@ import { collection, getDocs, query, where, deleteDoc, updateDoc, doc, serverTim
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { buildBookingMessage, openWhatsApp } from "../../utils/whatsapp";
+import { hSwipeGuard } from "../../utils/ownerSwipe";
 
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
 const DAY_MS = 86400000;
@@ -425,6 +426,14 @@ export default function OwnerBookings() {
         {
           text: "Yes, cancel", style: "destructive", onPress: async () => {
             setCancelling(true);
+            // The server cancels the booking and refunds in one call, but the
+            // two can come apart: Razorpay can reject the refund (no balance in
+            // the account, most often) while the cancellation itself is saved.
+            // So the message below comes from the server, never from a guess —
+            // showing "and refunded" when nothing moved is how this went
+            // unnoticed for so long.
+            let serverMsg = "";
+            let refundFailed = false;
             try {
               if (isOffline) {
                 await deleteDoc(doc(db, "blockedSlots", b.id));
@@ -438,12 +447,17 @@ export default function OwnerBookings() {
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.error || "Failed to cancel");
+                serverMsg = data.message || "";
+                refundFailed = data.refundOk === false && !!b.paymentId && paid > 0;
               }
               setCancelTarget(null);
               await fetchAll(true);
-              Alert.alert("Cancelled", isOffline
-                ? "Walk-in booking cancelled. The slot is free again."
-                : "Booking cancelled. The customer has been notified" + (paid > 0 && b.paymentId ? " and refunded." : "."));
+              Alert.alert(
+                refundFailed ? "Cancelled — refund still pending" : "Cancelled",
+                isOffline
+                  ? "Walk-in booking cancelled. The slot is free again."
+                  : serverMsg || "Booking cancelled. The customer has been notified."
+              );
             } catch (e: any) {
               Alert.alert("Error", e?.message || "Could not cancel booking.");
             } finally {
@@ -610,9 +624,6 @@ export default function OwnerBookings() {
           return (
             <TouchableOpacity key={t.key} style={[st.tab, on && st.tabOn]} onPress={() => setActiveTab(t.key)} accessibilityState={{ selected: on }}>
               <Text style={[st.tabTxt, on && { color: "#fff" }]} numberOfLines={1}>{t.label}</Text>
-              <View style={[st.tabCount, on && { backgroundColor: "rgba(255,255,255,0.25)" }]}>
-                <Text style={[st.tabCountTxt, on && { color: "#fff" }]}>{tabCounts[t.key]}</Text>
-              </View>
             </TouchableOpacity>
           );
         })}
@@ -631,7 +642,7 @@ export default function OwnerBookings() {
           </TouchableOpacity>
         </View>
         {turfs.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {[{ id: "all", name: "All turfs" }, ...turfs].map(t => {
               const on = turfFilter === t.id;
               return (
@@ -758,17 +769,15 @@ export default function OwnerBookings() {
       <View style={[st.header, { paddingTop: insets.top + 10 }]}>
         <View style={st.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={st.hKicker}>OWNER</Text>
             <Text style={st.hTitle}>Bookings</Text>
           </View>
-          <TouchableOpacity style={st.hBtn} onPress={() => fetchAll(true)} accessibilityLabel="Refresh">
-            <Ionicons name="refresh" size={19} color="#fff" />
+          {/* Moved here from the Block Slots header: a day's schedule is a
+              bookings question, not a blocking one. */}
+          <TouchableOpacity style={st.scheduleBtn} onPress={() => router.push("/(owner)/schedule" as any)}
+            activeOpacity={0.85} accessibilityLabel="Schedule">
+            <Ionicons name="list" size={15} color="#fff" />
+            <Text style={st.scheduleTxt}>Schedule</Text>
           </TouchableOpacity>
-        </View>
-        <View style={st.statRow}>
-          <View style={st.stat}><Text style={st.statNum}>{stats.today}</Text><Text style={st.statLbl}>today</Text></View>
-          <View style={st.stat}><Text style={st.statNum}>{stats.upcoming}</Text><Text style={st.statLbl}>upcoming</Text></View>
-          <View style={st.stat}><Text style={[st.statNum, { color: "#FDBA74" }]} numberOfLines={1} adjustsFontSizeToFit>{rs(stats.collect)}</Text><Text style={st.statLbl}>to collect</Text></View>
         </View>
       </View>
 
@@ -935,7 +944,7 @@ export default function OwnerBookings() {
                           onPick={(day) => { setResDay(day); setResCalOpen(false); }} />
                       </View>
                     ) : (
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                      <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                         {(resDays.includes(resDay) ? resDays : [resDay, ...resDays]).map(day => {
                           const on = day === resDay;
                           const d = new Date(day);
@@ -1063,8 +1072,10 @@ const st = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: PAGE },
   loadTxt: { marginTop: 12, color: MUTED, fontSize: 15, fontWeight: "600" },
 
-  header: { backgroundColor: BRAND, paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, gap: 12 },
+  header: { backgroundColor: BRAND, paddingHorizontal: 16, paddingBottom: 14, gap: 12 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  scheduleBtn: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
+  scheduleTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
   hKicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: ON_BRAND },
   hTitle: { fontSize: 20, fontWeight: "900", color: "#fff" },
   hBtn: { width: 44, height: 44, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },

@@ -22,6 +22,14 @@
 // 📞 27 Oct: added "Customers from PlayOn" card — counts of Call / WhatsApp
 //    taps from the callLeads collection (this month + today, per turf).
 //
+// 🎱 21 Nov: snooker / pool clubs.
+//   • A club-only owner is sent straight to /(owner)/snooker-tables — this
+//     dashboard has nothing for them (no slot grid, no settlements).
+//   • An owner with a turf AND a club keeps this dashboard and gets a
+//     "My Tables" quick action.
+//   • "My Gyms" card added, shown only to owners who have a gym.
+//   Both flags read venueType off the turfs the dashboard already fetched.
+//
 // Data fetching is untouched — same queries, same fallbacks, same reads.
 // Everything in the Slot Overview is pure useMemo: changing date or turf
 // filter = 0 Firestore reads.
@@ -39,8 +47,10 @@ import {
   ScrollView,
   RefreshControl,
   Dimensions,
+  DeviceEventEmitter,
 } from "react-native";
   import { OwnerQuickViewCard } from "../../utils/ownerQuickView";
+import { hSwipeGuard } from "../../utils/ownerSwipe";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth, db } from "../../firebaseConfig";
@@ -98,7 +108,7 @@ const LIGHT_THEME: Theme = {
   text:      "#0F172A",
   textSub:   "#64748B",
   textMuted: "#94A3B8",
-  green:     "#515b6b",
+  green:     "#15803D",
   greenBg:   "#DCFCE7",
 };
 
@@ -249,27 +259,6 @@ const sc = StyleSheet.create({
   sub:     { fontSize: 9, fontWeight: "600", marginTop: 3 },
 });
 
-// ── Action Button ─────────────────────────────────────────────────────────────
-function ActionBtn({ icon, label, color, bg, onPress, t }: {
-  icon: string; label: string; color: string; bg: string;
-  onPress: () => void; t: Theme;
-}) {
-  return (
-    <TouchableOpacity style={ab.wrap} onPress={onPress} activeOpacity={0.75}>
-      <View style={[ab.icon, { backgroundColor: bg }]}>
-        <Ionicons name={icon as any} size={22} color={color} />
-      </View>
-      <Text style={[ab.label, { color: t.textSub }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
-const ab = StyleSheet.create({
-  wrap:  { alignItems: "center", gap: 7, width: 64 },
-  icon:  { width: 52, height: 52, borderRadius: 18, justifyContent: "center", alignItems: "center" },
-  label: { fontSize: 11, fontWeight: "700", textAlign: "center" },
-});
-
 // ── Slot Tile (one-turf grid) ─────────────────────────────────────────────────
 function SlotTile({ slot, isDark, t, onPress }: {
   slot: GridSlot; isDark: boolean; t: Theme; onPress: () => void;
@@ -374,6 +363,29 @@ export default function OwnerHome() {
     return () => { aliveRef.current = false; };
   }, []);
 
+  // ── 🎱 Club-only owner → straight to their Tables screen ──────────────────
+  // A snooker / pool club has no turf slot grid, no settlements and no
+  // "block a whole ground" — this dashboard is useless to them. An owner who
+  // ALSO has a turf keeps the dashboard and gets a "My Tables" quick action.
+  const [clubChecked, setClubChecked] = useState(false);
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) { setClubChecked(true); return; }
+    (async () => {
+      try {
+        const snap = await getDocs(
+          query(collection(db, "turfs"), where("ownerId", "==", uid))
+        );
+        const venues = snap.docs.map((d) => d.data() as any);
+        const onlyClubs = venues.length > 0 && venues.every((v) => v.venueType === "snooker");
+        if (onlyClubs) { router.replace("/(owner)/snooker-tables" as any); return; }
+      } catch {
+        // Can't tell → show the normal dashboard rather than a blank screen.
+      }
+      if (aliveRef.current) setClubChecked(true);
+    })();
+  }, []);
+
   useEffect(() => {
     AsyncStorage.getItem("owner_theme").then((val) => {
       if (val === "dark")  setIsDark(true);
@@ -384,11 +396,12 @@ export default function OwnerHome() {
   const toggleTheme = async () => {
     const next = !isDark;
     setIsDark(next);
+    DeviceEventEmitter.emit("owner_theme_changed", next ? "dark" : "light");
     await AsyncStorage.setItem("owner_theme", next ? "dark" : "light");
   };
 
   const t = isDark ? DARK_THEME : LIGHT_THEME;
-  // Accent for the Slot Overview card (light theme's t.green is grey).
+  // Accent for the Slot Overview + PlayOn leads cards.
   const accent = isDark ? "#3FB950" : "#15803D";
 
   function parseSlotToRange(slotStr: string): { start: number; end: number } | null {
@@ -714,6 +727,11 @@ export default function OwnerHome() {
   // Show the card when the owner has a phone-booking turf, or already has leads
   const hasPhoneTurf = turfs.some((tf) => (tf.bookingMode || "online") !== "online");
 
+  // Venue-type entries — each only appears when the owner really has one, so
+  // nobody gets a button that opens an empty screen.
+  const hasSnookerClub = turfs.some((tf) => tf.venueType === "snooker");
+  const hasGym         = turfs.some((tf) => tf.venueType === "gym");
+
   const dateStrip = useMemo(() =>
     Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; }),
   []);
@@ -733,7 +751,7 @@ export default function OwnerHome() {
     } as any);
   };
 
-  if (loading) return (
+  if (loading || !clubChecked) return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: t.bg }}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={t.bg} />
       <ActivityIndicator size="large" color={t.green} />
@@ -756,7 +774,7 @@ export default function OwnerHome() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.green} />}
       >
         {/* ══ HEADER ══════════════════════════════════════════ */}
@@ -829,7 +847,7 @@ export default function OwnerHome() {
           <View style={[ld.card, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16 }]}>
             <View style={ld.head}>
               <View style={[ld.icon, { backgroundColor: "rgba(63,185,80,0.15)" }]}>
-                <Ionicons name="call" size={20} color={accent} />
+                <Ionicons name="call" size={18} color={accent} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[ld.title, { color: t.text }]}>Customers from PlayOn</Text>
@@ -882,20 +900,6 @@ export default function OwnerHome() {
           </View>
         )}
 
-        {/* ══ QUICK ACTIONS ════════════════════════════════════ */}
-        <View style={[qa.wrap, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16 }]}>
-          {[
-            { icon: "calendar-outline",    label: "Bookings",    color: "#58A6FF", bg: "rgba(88,166,255,0.15)",  route: "/(owner)/bookings" },
-            { icon: "lock-closed-outline", label: "Block Slots", color: "#F85149", bg: "rgba(248,81,73,0.15)",   route: "/(owner)/block-slots" },
-            // { icon: "stats-chart",      label: "Revenue",     color: "#BC8CFF", bg: "rgba(188,140,255,0.15)", route: "/(owner)/revenue" },
-            { icon: "list",     label: "Schedule",     color: "#FFA500", bg: "rgba(255,165,0,0.15)",   route: "/(owner)/schedule" },
-            { icon: "wallet-outline",      label: "Transection", color: "#3FB950", bg: "rgba(63,185,80,0.15)",   route: "/(owner)/settlementscreen" },
-          ].map((a) => (
-            <ActionBtn key={a.label} icon={a.icon} label={a.label} color={a.color} bg={a.bg}
-              onPress={() => router.push(a.route as any)} t={t} />
-          ))}
-        </View>
-
         {/* ══ SLOT OVERVIEW ════════════════════════════════════ */}
         <View style={[ov.card, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16 }]}>
           <View style={[ov.header, { alignItems: "center", marginBottom: 14 }]}>
@@ -905,13 +909,13 @@ export default function OwnerHome() {
                 {selectedDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · pull down to refresh
               </Text>
             </View>
-            <TouchableOpacity onPress={() => router.push("/(owner)/block-slots" as any)} hitSlop={8}>
+            <TouchableOpacity onPress={() => router.push("/(owner)/schedule" as any)} hitSlop={8}>
               <Text style={[ov.link, { color: accent }]}>Full Schedule →</Text>
             </TouchableOpacity>
           </View>
 
           {/* Dates — wider chips, scroll sideways. Changing date = 0 Firestore reads. */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ov.dateRow}>
+          <ScrollView horizontal {...hSwipeGuard} showsHorizontalScrollIndicator={false} contentContainerStyle={ov.dateRow}>
             {dateStrip.map((d) => {
               const active = d.toDateString() === selectedDateKey;
               return (
@@ -940,6 +944,7 @@ export default function OwnerHome() {
           {turfs.length > 1 && (
             <ScrollView
               horizontal
+              {...hSwipeGuard}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 8 }}
               style={{ marginTop: 14 }}
@@ -1139,6 +1144,48 @@ export default function OwnerHome() {
           </View>
         )}
 
+        {/* ══ MY GYMS — only for owners who actually have a gym ═ */}
+        {hasGym && (
+          <TouchableOpacity
+            style={[ov.card, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16, flexDirection: "row", alignItems: "center", gap: 14 }]}
+            onPress={() => router.push("/(owner)/owner-gym" as any)}
+            activeOpacity={0.8}
+            accessibilityLabel="Open my gyms"
+          >
+            <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(124,58,237,0.15)", justifyContent: "center", alignItems: "center" }}>
+              <Ionicons name="barbell-outline" size={22} color="#7C3AED" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: "800" }}>My Gyms</Text>
+              <Text style={{ color: t.textSub, fontSize: 11, fontWeight: "600", marginTop: 2 }}>
+                Members, plans and revenue
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={t.textMuted} />
+          </TouchableOpacity>
+        )}
+
+        {/* ══ MY TABLES — only for owners who also run a snooker club ═ */}
+        {hasSnookerClub && (
+          <TouchableOpacity
+            style={[ov.card, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16, flexDirection: "row", alignItems: "center", gap: 14 }]}
+            onPress={() => router.push("/(owner)/snooker-tables" as any)}
+            activeOpacity={0.8}
+            accessibilityLabel="Open my tables"
+          >
+            <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(74,222,128,0.15)", justifyContent: "center", alignItems: "center" }}>
+              <Ionicons name="grid-outline" size={22} color="#4ADE80" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: "800" }}>My Tables</Text>
+              <Text style={{ color: t.textSub, fontSize: 11, fontWeight: "600", marginTop: 2 }}>
+                Snooker and pool tables
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={t.textMuted} />
+          </TouchableOpacity>
+        )}
+
         {/* ══ MY CUSTOMERS ════════════════════════════════════ */}
         <TouchableOpacity
           style={[ov.card, { backgroundColor: t.card, borderColor: t.border, marginHorizontal: 16, marginTop: 16, flexDirection: "row", alignItems: "center", gap: 14 }]}
@@ -1219,23 +1266,19 @@ const al = StyleSheet.create({
 });
 
 const ld = StyleSheet.create({
-  card:     { borderRadius: 22, padding: 18, borderWidth: 1 },
+  card:     { borderRadius: 18, padding: 14, borderWidth: 1 },
   head:     { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon:     { width: 44, height: 44, borderRadius: 14, justifyContent: "center", alignItems: "center" },
-  title:    { fontSize: 16, fontWeight: "900" },
-  sub:      { fontSize: 12, fontWeight: "600", marginTop: 2 },
-  numsRow:  { flexDirection: "row", marginTop: 16 },
-  numBox:   { flex: 1, alignItems: "center", paddingVertical: 4 },
-  bigNum:   { fontSize: 32, fontWeight: "900", letterSpacing: -0.5 },
-  numLbl:   { fontSize: 11, fontWeight: "800", letterSpacing: 0.6, marginTop: 2 },
-  split:    { fontSize: 13, fontWeight: "700", textAlign: "center", marginTop: 12 },
+  icon:     { width: 38, height: 38, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  title:    { fontSize: 14, fontWeight: "800" },
+  sub:      { fontSize: 11, fontWeight: "600", marginTop: 2 },
+  numsRow:  { flexDirection: "row", marginTop: 12 },
+  numBox:   { flex: 1, alignItems: "center" },
+  bigNum:   { fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  numLbl:   { fontSize: 9, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
+  split:    { fontSize: 11, fontWeight: "600", textAlign: "center", marginTop: 10 },
   turfRow:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  turfName: { fontSize: 13, fontWeight: "700", flexShrink: 1 },
-  turfCnt:  { fontSize: 13, fontWeight: "900" },
-});
-
-const qa = StyleSheet.create({
-  wrap: { flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start", borderRadius: 22, padding: 18, borderWidth: 1 },
+  turfName: { fontSize: 12, fontWeight: "700", flexShrink: 1 },
+  turfCnt:  { fontSize: 12, fontWeight: "800" },
 });
 
 const ov = StyleSheet.create({

@@ -203,7 +203,7 @@ export default function AdminSettings() {
           {[
             { icon: "location-outline", title: "Add New Turf", desc: "Publish a new venue to the platform", route: "/admin/add-turf", color: ACCENT },
             { icon: "person-add-outline", title: "Create Owner Account", desc: "Onboard a new turf owner", route: "/admin/owners", color: "#7C3AED" },
-            { icon: "receipt-outline", title: "All Bookings", desc: "Full booking history platform-wide", route: "/admin/bookings", color: "#0369A1" },
+            { icon: "receipt-outline", title: "All Bookings", desc: "Full booking history platform-wide", route: "/admin/bookings", color: "#1D4ED8" },
           ].map(({ icon, title, desc, route, color }) => (
             <TouchableOpacity key={title} style={s.linkCard} onPress={() => router.push(route as any)} activeOpacity={0.82}>
               <View style={[s.linkIcon, { backgroundColor: color + "15" }]}>
@@ -234,13 +234,13 @@ export default function AdminSettings() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F0F4F8" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   scroll: { paddingBottom: 20 },
 
   hero: { backgroundColor: DARK, paddingHorizontal: 20, paddingBottom: 28, overflow: "hidden" },
   heroGlow1: { position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(14,165,164,0.13)" },
   heroGlow2: { position: "absolute", bottom: -60, left: -40, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(124,58,237,0.10)" },
-  heroTag: { color: "#6EE7B7", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  heroTag: { color: "#22C55E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
   heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 },
   heroSub: { color: "#9CA3AF", fontSize: 13, lineHeight: 20, marginTop: 6 },
 

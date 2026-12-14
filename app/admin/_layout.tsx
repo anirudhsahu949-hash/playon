@@ -1,7 +1,18 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, View, StyleSheet } from "react-native";
+// app/admin/_layout.tsx
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  Keyboard,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useRouter } from "expo-router";
+import { useRouter, usePathname } from "expo-router";
 import { Drawer } from "expo-router/drawer";
 
 import { onAuthStateChanged } from "firebase/auth";
@@ -11,10 +22,180 @@ import { auth, db } from "../../firebaseConfig";
 
 import { Ionicons } from "@expo/vector-icons";
 
+import { T } from "./_theme";
+import {
+  ADMIN_GROUPS,
+  ADMIN_SCREENS,
+  searchAdminScreens,
+  screensOfGroup,
+  type AdminScreen,
+} from "./_screens";
 
+const DARK = T.color.chrome;
+const PANEL = T.color.chrome2;
+const BORDER = T.color.chromeBorder;
+const MUTED = T.color.textFaint;
+const ACCENT = T.color.brand;
 
+// ─── Custom drawer with search + groups ──────────────────────────────────────
+function AdminDrawerContent({ navigation }: any) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const insets = useSafeAreaInsets();
+
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+
+  const results = useMemo(() => searchAdminScreens(q), [q]);
+  const searching = q.trim().length > 0;
+
+  const go = (route: string) => {
+    Keyboard.dismiss();
+    setQ("");
+    navigation?.closeDrawer?.();
+    router.push(route as any);
+  };
+
+  const isActive = (route: string) =>
+    route === "/admin" ? pathname === "/admin" : pathname === route;
+
+  const Row = ({ sc, nested }: { sc: AdminScreen; nested?: boolean }) => {
+    const active = isActive(sc.route);
+    return (
+      <TouchableOpacity
+        style={[d.row, nested && d.rowNested, active && d.rowActive]}
+        onPress={() => go(sc.route)}
+        activeOpacity={0.7}
+      >
+        <Ionicons
+          name={sc.icon as any}
+          size={nested ? 17 : 19}
+          color={active ? ACCENT : MUTED}
+        />
+        <Text
+          style={[d.rowLabel, nested && d.rowLabelNested, active && d.rowLabelActive]}
+          numberOfLines={1}
+        >
+          {sc.label}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
+  const dashboard = ADMIN_SCREENS.find((s) => s.group === "home")!;
+
+  return (
+    <View style={[d.wrap, { paddingTop: insets.top + 14 }]}>
+      {/* Brand */}
+      <View style={d.brand}>
+        <View style={d.brandLogo}>
+          <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={d.brandTitle}>PlayOn Admin</Text>
+          <Text style={d.brandSub}>{ADMIN_SCREENS.length} screens</Text>
+        </View>
+      </View>
+
+      {/* Search */}
+      <View style={d.searchWrap}>
+        <Ionicons name="search" size={16} color={MUTED} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          placeholder="Search"
+          placeholderTextColor="#6B7280"
+          style={d.searchInput}
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={() => {
+            if (results.length > 0) go(results[0].route);
+          }}
+        />
+        {searching && (
+          <TouchableOpacity onPress={() => setQ("")} hitSlop={8}>
+            <Ionicons name="close-circle" size={17} color="#6B7280" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {searching ? (
+          results.length === 0 ? (
+            <View style={d.empty}>
+              <Ionicons name="search-outline" size={28} color="#374151" />
+              <Text style={d.emptyText}>No results for “{q}”</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={d.secTitle}>{results.length} result{results.length > 1 ? "s" : ""}</Text>
+              {results.map((sc) => (
+                <Row key={sc.route} sc={sc} />
+              ))}
+            </>
+          )
+        ) : (
+          <>
+            <Row sc={dashboard} />
+
+            {ADMIN_GROUPS.map((g) => {
+              const items = screensOfGroup(g.id);
+              const expanded = !!open[g.id];
+              return (
+                <View key={g.id} style={d.group}>
+                  <TouchableOpacity
+                    style={d.groupHead}
+                    onPress={() => setOpen((p) => ({ ...p, [g.id]: !p[g.id] }))}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[d.groupIcon, { backgroundColor: g.color + "22" }]}>
+                      <Ionicons name={g.icon as any} size={15} color={g.color} />
+                    </View>
+                    <Text style={d.groupTitle} numberOfLines={1}>{g.title}</Text>
+                    <Text style={d.groupCount}>{items.length}</Text>
+                    <Ionicons
+                      name={expanded ? "chevron-up" : "chevron-down"}
+                      size={14}
+                      color="#4B5563"
+                    />
+                  </TouchableOpacity>
+
+                  {expanded && (
+                    <View style={d.groupBody}>
+                      {g.route && (
+                        <TouchableOpacity
+                          style={[d.row, d.rowNested]}
+                          onPress={() => go(g.route!)}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons name="albums-outline" size={17} color={g.color} />
+                          <Text style={[d.rowLabel, d.rowLabelNested, { color: g.color }]}>
+                            Open {g.title}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                      {items.map((sc) => (
+                        <Row key={sc.route} sc={sc} nested />
+                      ))}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+// ─── Layout ──────────────────────────────────────────────────────────────────
 export default function AdminLayout() {
-  
   const router = useRouter();
   const [checking, setChecking] = useState(true);
 
@@ -52,7 +233,6 @@ export default function AdminLayout() {
 
         // ADMIN ALLOWED
         setChecking(false);
-
       } catch (err) {
         console.log(err);
         router.replace("/(auth)/login");
@@ -65,349 +245,29 @@ export default function AdminLayout() {
   if (checking) {
     return (
       <View style={s.center}>
-        <ActivityIndicator size="large" color="#0EA5A4" />
+        <ActivityIndicator size="large" color={ACCENT} />
       </View>
     );
   }
 
   return (
     <Drawer
+      drawerContent={(props) => <AdminDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
-
+        drawerType: "front",
+        // har admin screen par left edge se swipe karke drawer khulta hai
+        swipeEnabled: true,
+        swipeEdgeWidth: 60,
         drawerStyle: {
-          backgroundColor: "#0A0F1E",
-          width: 280,
+          backgroundColor: DARK,
+          width: 300,
         },
-
-        drawerActiveTintColor: "#6366F1",
-        drawerInactiveTintColor: "#9CA3AF",
-
         sceneStyle: {
           backgroundColor: "#F4F6FA",
         },
       }}
-    >
-      <Drawer.Screen
-        name="index"
-        options={{
-          drawerLabel: "Dashboard",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="bookings"
-        options={{
-          drawerLabel: "Bookings",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="calendar-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="owners"
-        options={{
-          drawerLabel: "Owners",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="turfs"
-        options={{
-          drawerLabel: "Turfs",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="business-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="add-listing"
-        options={{
-          drawerLabel: "Quick Add Turf",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="flash-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="cities"
-        options={{
-          drawerLabel: "Cities",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="settings"
-        options={{
-          drawerLabel: "Settings",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-       <Drawer.Screen
-        name="add-turf"
-        options={{
-          drawerLabel: "add turfs",
-          drawerIcon: ({ color, size }) => (
-            <Ionicons name="add" size={size} color={color} />
-          ),
-        }}
-      />
-
-       
-
-
-
-<Drawer.Screen
-  name="user-monitor"
-  options={{
-    title: "Users",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="eye-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-   <Drawer.Screen
-        name="adminavabar"
-        options={{
-          drawerItemStyle: { display: "none" },
-        }}
-      />
-
-       <Drawer.Screen
-       name="notification-center"
-       options={{
-       title: "notification managament",
-       drawerIcon: ({ color, size }) => (
-       <Ionicons name="notifications-outline" size={size} color={color} />
-       ),
-      }}
-     />
-
-     
-       <Drawer.Screen
-       name="Adminsettlementscreen"
-       options={{
-       title: "settlement",
-       drawerIcon: ({ color, size }) => (
-       <Ionicons name="calculator-outline" size={size} color={color} />
-       ),
-      }}
-     />
-
-            <Drawer.Screen
-  name="support-solve"
-  options={{
-    title: "Support",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="chatbubbles-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-  <Drawer.Screen
-  name="user-home-control"
-  options={{
-    title: "user-home-control",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="apps-outline" size={size} color={color} />
-    ),
-  }}
-/>
-  <Drawer.Screen
-  name="admin-link"
-  options={{
-    title: "user-share-link-update",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="share-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="area-analysis"
-  options={{
-    title: "user-location-filter",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="location-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="adminnotification"
-  options={{
-    title: "notification",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="notifications-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="booking-analytics"
-  options={{
-    title: "booking-analysis",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="analytics-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="admin-owner-details-banking-online"
-  options={{
-    title: "owners-baninkg-details",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="wallet-outline" size={size} color={color} />
-    ),
-  }}
-/>
-<Drawer.Screen
-  name="promo-code-admin"
-  options={{
-    title: "promo code for users",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="code-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="booking-rules"
-  options={{
-    title: "booking-rule",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="build-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="Add-gym"
-  options={{
-    title: "add-gyms",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="barbell-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="admin-bank-verification"
-  options={{
-    title: "bank verification",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="wallet-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="admin payout"
-  options={{
-    title: "payout owner turf",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="cash-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-
-<Drawer.Screen
-  name="import-player"
-  options={{
-    title: "update-league-profile",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="person-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="create-league-owner"
-  options={{
-    title: "create-league-owner",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="person-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="player-profile/{uid}"
-  options={{
-    title: "player-search",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="person-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="league-users-profile-update"
-  options={{
-    title: "leage-user-profile-update",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="person-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="p-coin"
-  options={{
-    drawerLabel: "PCoin Settings",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="wallet-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="Adminsettlementsscreen-new"
-  options={{
-    drawerLabel: "new-settlement-screen",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="wallet-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="refferl-admin_user"
-  options={{
-    drawerLabel: "refferl-admin-user",
-    drawerIcon: ({ color, size }) => (
-      <Ionicons name="wallet-outline" size={size} color={color} />
-    ),
-  }}
-/>
-
-<Drawer.Screen
-  name="banners"
-  options={{
-    drawerLabel: "Banners",
-    drawerIcon: ({ color, size }) => <Ionicons name="image-outline" size={size} color={color} />,
-  }}
-/>
-
-    </Drawer>
+    />
   );
 }
 
@@ -416,6 +276,60 @@ const s = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F0F4F8",
+    backgroundColor: T.color.bg,
   },
+});
+
+const d = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: DARK, paddingHorizontal: 12 },
+
+  brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4, marginBottom: 14 },
+  brandLogo: {
+    width: 36, height: 36, borderRadius: 11,
+    backgroundColor: ACCENT, justifyContent: "center", alignItems: "center",
+  },
+  brandTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  brandSub: { color: "#6B7280", fontSize: 11, fontWeight: "600", marginTop: 1 },
+
+  searchWrap: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER,
+    borderRadius: 12, paddingHorizontal: 11, height: 42, marginBottom: 12,
+  },
+  searchInput: { flex: 1, color: "#FFFFFF", fontSize: 13, fontWeight: "500", padding: 0 },
+
+  secTitle: {
+    color: "#6B7280", fontSize: 10, fontWeight: "800",
+    textTransform: "uppercase", letterSpacing: 0.5,
+    paddingHorizontal: 8, marginBottom: 6, marginTop: 2,
+  },
+
+  row: {
+    flexDirection: "row", alignItems: "center", gap: 11,
+    paddingHorizontal: 10, paddingVertical: 10, borderRadius: 10,
+  },
+  rowNested: { paddingLeft: 16, paddingVertical: 8 },
+  rowActive: { backgroundColor: "#0EA5A41F" },
+  rowLabel: { flex: 1, color: "#D1D5DB", fontSize: 13.5, fontWeight: "600" },
+  rowLabelNested: { fontSize: 12.5, color: "#9CA3AF" },
+  rowLabelActive: { color: ACCENT, fontWeight: "800" },
+
+  group: { marginTop: 4 },
+  groupHead: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 10, paddingVertical: 10, borderRadius: 10,
+  },
+  groupIcon: { width: 26, height: 26, borderRadius: 8, justifyContent: "center", alignItems: "center" },
+  groupTitle: { flex: 1, color: "#E5E7EB", fontSize: 13, fontWeight: "700" },
+  groupCount: {
+    color: "#6B7280", fontSize: 10, fontWeight: "800",
+    backgroundColor: PANEL, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden",
+  },
+  groupBody: {
+    marginLeft: 12, paddingLeft: 6, marginTop: 2,
+    borderLeftWidth: 1, borderLeftColor: BORDER,
+  },
+
+  empty: { alignItems: "center", paddingVertical: 36, gap: 10 },
+  emptyText: { color: "#4B5563", fontSize: 12.5, fontWeight: "600", textAlign: "center", paddingHorizontal: 20 },
 });

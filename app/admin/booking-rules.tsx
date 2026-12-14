@@ -17,7 +17,7 @@ import { db, auth } from "../../firebaseConfig";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
-const BRAND = "#0B1220";
+const BRAND = "#0A0F1E";
 const GREEN = "#16A34A";
 
 export default function BookingRulesAdmin() {
@@ -117,7 +117,7 @@ export default function BookingRulesAdmin() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       {/* Top bar */}
        <View style={[s.topBar, { paddingTop: insets.top + 12 }]}>
@@ -254,10 +254,10 @@ export default function BookingRulesAdmin() {
           disabled={!hasChanges || saving}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <>
-              <Ionicons name="checkmark-circle" size={18} color="#fff" />
+              <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
               <Text style={s.saveBtnTxt}>Save Changes</Text>
             </>
           )}
@@ -276,7 +276,7 @@ const s = StyleSheet.create({
   topBar: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 16, 
-    paddingBottom: 12, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#F3F4F6",
+    paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#F3F4F6",
   },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
   topTitle: { fontSize: 17, fontWeight: "800", color: BRAND },
@@ -285,7 +285,7 @@ const s = StyleSheet.create({
 
   // Current value card
   currentCard: {
-    backgroundColor: "#fff", borderRadius: 20, padding: 18, marginBottom: 14,
+    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18, marginBottom: 14,
     borderWidth: 1, borderColor: "#E5E7EB",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
   },
@@ -300,7 +300,7 @@ const s = StyleSheet.create({
   infoTxt: { flex: 1, fontSize: 12, color: "#6B7280", lineHeight: 17, fontWeight: "500" },
 
   // Section
-  section: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: "#E5E7EB" },
+  section: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: "#E5E7EB" },
   sectionTitle: { fontSize: 14, fontWeight: "800", color: BRAND, marginBottom: 12 },
 
   // Input
@@ -327,7 +327,7 @@ const s = StyleSheet.create({
   presetSubActive: { color: GREEN },
 
   // Warning
-  warningBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FEF3C7", borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: "#FCD34D" },
+  warningBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FEF3C7", borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: "#FBBF24" },
   warningTxt: { flex: 1, fontSize: 12, color: "#B45309", fontWeight: "700" },
 
   // Save
@@ -337,5 +337,5 @@ const s = StyleSheet.create({
     shadowColor: GREEN, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4,
   },
   saveBtnDisabled: { backgroundColor: "#D1D5DB", shadowOpacity: 0 },
-  saveBtnTxt: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  saveBtnTxt: { fontSize: 15, fontWeight: "800", color: "#FFFFFF" },
 });

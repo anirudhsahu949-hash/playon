@@ -1,14 +1,15 @@
 import {
   View, Text, TouchableOpacity, Image, StyleSheet,
   ScrollView, RefreshControl, StatusBar,        // ← remove SafeAreaView here
-  ActivityIndicator, Dimensions, Linking, Alert, Platform,
+  ActivityIndicator, Dimensions, Linking, Alert, Platform, TextInput, Animated,
+  BackHandler,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 // ← add this line
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { collection, getDocs, doc, getDoc, orderBy, query, where, setDoc, arrayUnion, arrayRemove, updateDoc, increment } from "firebase/firestore";
 import { db, auth } from "../../firebaseConfig";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter, useFocusEffect } from "expo-router";
 import Carousel from "react-native-reanimated-carousel";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,11 +18,12 @@ import * as Location from "expo-location";
 import * as WebBrowser from "expo-web-browser";
 import { subscribeToNotifications } from "./../notification/usenotification";
 import GymCard from "../../components/screen-gym/gym-card-horizontal";
-import { DEFAULT_TURF_IMAGE, hasPrice } from "../../utils/turfDisplay";   // no photo / no price
+import { DEFAULT_TURF_IMAGE } from "../../utils/turfDisplay";   // no photo fallback
 import {
   City, fetchCities, getSavedCity, saveCityChoice, saveNotLiveCity, resolveCity,
   nearestCity, joinCityWaitlist, saveCoords, getSavedCoords,
 } from "../../utils/cities";   // 🏙️ all-India (City Picker screen = app/city-picker.tsx, opened from Profile)
+import { SnookerCardHorizontal, SnookerCardGrid } from "../../components/screen-snooker/snooker-card";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 
@@ -29,6 +31,14 @@ const { width: SCREEN_W } = Dimensions.get("window");
 // Upload banner images at 1200×600 (or any 2:1 size).
 const BANNER_W = SCREEN_W - 24;
 const BANNER_H = Math.round(BANNER_W / 2);
+// Header sizes. TOP_ROW_H is paddingTop 12 + the 40px logo row + paddingBottom
+// 6; SEARCH_H is paddingTop 6 + the 46px bar + paddingBottom 10. HEADER_FULL is
+// what the ScrollView keeps as top padding, and the top row collapses from
+// TOP_ROW_H to 0 over exactly that much scroll, so the two stay in step.
+const TOP_ROW_H  = 58;
+const SEARCH_H   = 62;
+const HEADER_FULL = TOP_ROW_H + SEARCH_H;
+
 const BRAND = "#0B1220";
 const GREEN = "#22C55E";
 const WHITE = "#FFFF";
@@ -127,11 +137,12 @@ type FeaturedSection = {
   title: string;
   subtitle?: string;
   icon: string;
-  venueType?: "turf" | "gym" | "ball_machine";      // ✅ NEW — which venue type to show (default "turf")
+  venueType?: "turf" | "gym" | "ball_machine" | "snooker";   // which venue type to show (default "turf")
   type: "manual" | "sport" | "location" | "nearby" | "all" | "highlights" | "offers";
   turfIds: string[];
   gymIds?: string[];                 // ✅ NEW — for manual gym sections
   ballMachineIds?: string[];         // ✅ NEW — for manual Ball Machine sections
+  snookerIds?: string[];             // 🎱 for manual snooker / pool club sections
   filter?: { sport?: string; location?: string };
   maxItems?: number;
   active: boolean;
@@ -171,6 +182,13 @@ const getTurfImage = (item: any): string =>
   (Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : item.image) || DEFAULT_TURF_IMAGE;
 const getNightPrice = (item: any): number => item.nightPrice || item.price || 0;
 const getDayPrice   = (item: any): number => item.dayPrice   || item.price || 0;
+// Saved places come in long ("Amravati Division, Amravati", "Rajapeth, Amravati").
+// The city is the last part, and the city is what decides which turfs show, so
+// that is the only part worth the width in the search bar.
+const shortPlace = (v: string): string => {
+  const parts = String(v || "").split(",").map(x => x.trim()).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : "Set city";
+};
 const getRating = (item: any): string | null => {
   const r = parseFloat(item.rating);
   if (!isNaN(r) && r > 0) return r.toFixed(1);
@@ -346,9 +364,11 @@ function TrendCard({
 
         <View style={tc.footer}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            {hasPrice(getDayPrice(item))
-              ? <Text style={tc.price}>₹{getDayPrice(item)}<Text style={tc.priceUnit}>/hr</Text></Text>
-              : <Text style={[tc.price, { fontSize: 13 }]}>Price on call</Text>}
+            {/* No ₹/hr on the card any more. Most players in this row are
+                regulars who already know the rate, and a screenful of prices
+                made the card something to read instead of something to tap.
+                The real rate — day, night and every slab — is on the turf
+                page, one tap away. */}
             {phoneOnly ? (
               <Text style={tc.hours} numberOfLines={1}>
                 {item.hoursSet === false ? "Online Booking Coming Soon" : `Open ${shortLabel(turfOpen(item))} – ${shortLabel(turfClose(item))}`}
@@ -393,8 +413,6 @@ const tc = StyleSheet.create({
   sportIcon: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   area:      { fontSize: 12, color: "#4B5563" },
   footer:    { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#F1F3F5", paddingTop: 8, marginTop: 4 },
-  price:     { fontSize: 15, fontWeight: "900", color: BRAND },
-  priceUnit: { fontSize: 11, fontWeight: "600", color: "#4B5563" },
   free:      { fontSize: 11, fontWeight: "700", color: "#15803D", marginTop: 1 },
   hours:     { fontSize: 11, fontWeight: "700", color: "#4B5563", marginTop: 1 },
    bookBtn:   { height: 32, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: "#15803D", paddingHorizontal: 14, borderRadius: 10 },
@@ -509,10 +527,7 @@ function BallMachineCard({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FullCard
-// ─────────────────────────────────────────────────────────────────────────────
-// ─────────────────────────────────────────────────────────────────────────────
-// FullCard
+// FullCard — the big card the "All venue" sections use
 // ─────────────────────────────────────────────────────────────────────────────
 function FullCard({
   item, userCoords, onPress, offer,
@@ -522,33 +537,68 @@ function FullCard({
   onPress: () => void;
   offer?: OfferBadge;
 }) {
-  const dist  = userCoords && item.latitude != null
+  const dist = userCoords && item.latitude != null
     ? haversine(userCoords.lat, userCoords.lng, item.latitude, item.longitude)
     : null;
-  const sport = getSport(item);
-    const phoneOnly = isPhoneOnly(item);
+  const phoneOnly = isPhoneOnly(item);
+  const rating    = getRating(item);
+
+  // The card shows one number: what it costs to hold the slot. The hourly
+  // rate is on the turf page, where the player is choosing a time and the
+  // figure actually means something. A player scrolling a list is asking
+  // "what do I pay now", and ₹300 answers that where ₹600/hr only frightens.
+  // Call-to-book turfs have no advance, so there the hourly rate is all
+  // there is, and it says "onwards" to mark it as a starting price.
+  const advance = Number(item.bookingPrice || 0);
+  const hourly  = Math.min(
+    ...[getDayPrice(item), getNightPrice(item)].filter(p => p > 0),
+  );
+  const hasHourly = Number.isFinite(hourly) && hourly > 0;
+
+  // Sports, not facilities: what a player picks a venue by is the game they
+  // came to play. They sit on the photo now rather than beside the name,
+  // which gives the name the whole line and stops it truncating. Two fit
+  // across the top-left; the rest are counted.
+  const sports = getSport(item);
+  const shown  = sports.slice(0, 2);
+  const more   = sports.length - shown.length;
+
+  const place = String(item.location || "").trim();
+  // Hours fill the line that was missing under the area name, and they
+  // answer the next question a player has after "where": is it still open
+  // tonight. Turfs whose owner never set hours say nothing rather than
+  // claiming a day that isn't theirs.
+  const hours = item.hoursSet === false
+    ? ""
+    : `Open ${shortLabel(turfOpen(item))} – ${shortLabel(turfClose(item))}`;
 
   return (
     <TouchableOpacity style={fc.card} onPress={onPress} activeOpacity={0.92}>
       <View style={fc.imgWrap}>
         <Image source={{ uri: getTurfImage(item) }} style={fc.img} resizeMode="cover" />
-               {/* Dark fade behind the name so it reads on bright photos (sky, white walls) */}
-        <LinearGradient
-          colors={["rgba(0,0,0,0.62)", "rgba(0,0,0,0)"]}
-          style={fc.topShade}
-          pointerEvents="none"
-        />
 
-        {dist != null && (
-          <View style={fc.distBadge}>
-            <Ionicons name="location" size={11} color="#fff" />
-            <Text style={fc.distTxt}>{fmtDist(dist)}</Text>
+        {/* ── Sports, top-left ── */}
+        {/* White glass, not the tinted chip the body used: a tint reads
+            fine on white but disappears over a bright green turf. The
+            sport keeps its colour in the icon and the text. */}
+        {shown.length > 0 && (
+          <View style={fc.chipStack}>
+            {shown.map((sp, i) => {
+              const cfg = SPORT_STYLE[sp] ?? SPORT_FALLBACK;
+              return (
+                <View key={i} style={fc.chip}>
+                  <Ionicons name={cfg.icon} size={12} color={cfg.color} />
+                  <Text style={[fc.chipTxt, { color: cfg.color }]} numberOfLines={1}>{sp}</Text>
+                </View>
+              );
+            })}
+            {more > 0 && (
+              <View style={fc.moreChip}>
+                <Text style={fc.moreChipTxt}>+{more}</Text>
+              </View>
+            )}
           </View>
         )}
-
-        <View style={fc.topOverlay}>
-          <Text numberOfLines={1} style={fc.name}>{item.name}</Text>
-        </View>
 
         {!!offer && (
           <View style={pc.offerBadge}>
@@ -557,97 +607,135 @@ function FullCard({
           </View>
         )}
 
-        <View style={fc.bottomOverlay}>
-          <View style={fc.locationBadge}>
-            <Ionicons name="location-outline" size={13} color="#fff" />
-            <Text numberOfLines={1} style={fc.locTxt}>{item.location || "—"}</Text>
+        {!!rating && (
+          <View style={[fc.ratePill, !!offer && fc.ratePillLow]}>
+            <Ionicons name="star" size={10} color="#F59E0B" />
+            <Text style={fc.rateTxt}>{rating}</Text>
           </View>
-        </View>
+        )}
+
+        {/* ── How far, bottom-left ── */}
+        {dist != null && (
+          <View style={fc.distPill}>
+            <Ionicons name="location" size={11} color="#fff" />
+            <Text style={fc.distTxt}>{fmtDist(dist)}</Text>
+          </View>
+        )}
       </View>
 
-      {/* ── Bottom bar: Night | Day | divider | sports | Book Now ── */}
-      <View style={fc.bottom}>
-        {/* Night price */}
-        <View style={fc.priceCol}>
-          <Text style={fc.bottomLabel}>Night</Text>
-          <Text style={fc.bottomPrice}>{hasPrice(getNightPrice(item)) ? `₹${getNightPrice(item)}/hr` : "On call"}</Text>
-        </View>
+      <View style={fc.body}>
+        {/* Two columns. What the turf is goes on the left — its name, then
+            its area under it; what you do about it goes on the right — the
+            price, then the button directly under the price. Each column is
+            as tall as the other, so neither side is left holding air. */}
+        <View style={fc.row}>
+          <View style={fc.left}>
+            <Text style={fc.name} numberOfLines={1}>{item.name}</Text>
 
-        {/* Day price */}
-        <View style={fc.priceCol}>
-          <Text style={fc.bottomLabel}>Day</Text>
-          <Text style={fc.dayPriceValue}>{hasPrice(getDayPrice(item)) ? `₹${getDayPrice(item)}/hr` : "On call"}</Text>
-        </View>
-
-        {/* Divider */}
-        <View style={fc.dividerV} />
-
-        {/* Sport icon + name */}
-        <View style={fc.sportsBottom}>
-          {sport.slice(0, 2).map((sp, i) => {
-            const cfg = SPORT_STYLE[sp] ?? SPORT_FALLBACK;
-            return (
-              <View key={i} style={fc.sportItem}>
-                <View style={[fc.sportCircle, { borderColor: cfg.color }]}>
-                  <Ionicons name={cfg.icon} size={12} color={cfg.color} />
-                </View>
-                <Text numberOfLines={1} style={fc.sportName}>{sp}</Text>
+            {!!place && (
+              <View style={fc.placeRow}>
+                <Ionicons name="location-outline" size={13} color="#6B7280" style={fc.placeIcon} />
+                <Text style={fc.placeTxt} numberOfLines={1}>{place}</Text>
               </View>
-            );
-          })}
-        </View>
+            )}
 
-               {/* Online → Book Now · Phone-only → Book by Call (both open the turf page) */}
-        <TouchableOpacity
-          style={[fc.bookBtn, phoneOnly && fc.callBtn]}
-          onPress={onPress}
-          activeOpacity={0.85}
-        >
-          {phoneOnly && <Ionicons name="call-outline" size={13} color="#15803D" />}
-          <Text style={[fc.bookBtnTxt, phoneOnly && fc.callBtnTxt]}>
-            {phoneOnly ? "Book by Call" : "Book Now"}
-          </Text>
-          {!phoneOnly && <Ionicons name="arrow-forward" size={12} color="#fff" />}
-        </TouchableOpacity>
+            {!!hours && (
+              <View style={fc.hoursRow}>
+                <Ionicons name="time-outline" size={13} color="#9CA3AF" style={fc.placeIcon} />
+                <Text style={fc.hoursTxt} numberOfLines={1}>{hours}</Text>
+              </View>
+            )}
+          </View>
+
+          <View style={fc.right}>
+            {advance > 0 ? (
+              <View style={fc.payTop}>
+                <Text style={fc.payAmt}>₹{advance}</Text>
+                <Text style={fc.payLbl} numberOfLines={1}>to book</Text>
+              </View>
+            ) : hasHourly ? (
+              <View style={fc.payTop}>
+                <Text style={fc.payAmt}>₹{hourly}</Text>
+                <Text style={fc.payLbl} numberOfLines={1}>per hour</Text>
+              </View>
+            ) : (
+              <Text style={fc.payLbl} numberOfLines={1}>Call for rates</Text>
+            )}
+
+            {/* Online → Book · Phone-only → Call (both open the turf page) */}
+            <TouchableOpacity
+              style={[fc.bookBtn, phoneOnly && fc.callBtn]}
+              onPress={onPress}
+              activeOpacity={0.85}
+            >
+              {phoneOnly && <Ionicons name="call-outline" size={14} color="#15803D" />}
+              <Text style={[fc.bookBtnTxt, phoneOnly && fc.callBtnTxt]}>
+                {phoneOnly ? "Call" : "Book"}
+              </Text>
+              {!phoneOnly && <Ionicons name="arrow-forward" size={14} color="#fff" />}
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
     </TouchableOpacity>
   );
 }
 
 const fc = StyleSheet.create({
-  card:    { backgroundColor: "#fff", borderRadius: 18, marginBottom: 14, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.07, shadowRadius: 6, elevation: 3 },
-  imgWrap: { width: "100%", height: 180, position: "relative" },
-  img:     { width: "100%", height: "100%", backgroundColor: "#fff" },
-   topShade:{ position: "absolute", top: 0, left: 0, right: 0, height: 84 },
+  card:    { backgroundColor: "#fff", borderRadius: 18, marginBottom: 12, overflow: "hidden", shadowColor: "#0B1220", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.09, shadowRadius: 12, elevation: 3 },
+  imgWrap: { width: "100%", height: 152, position: "relative" },
+  img:     { width: "100%", height: "100%", backgroundColor: "#E5E7EB" },
 
-  distBadge: { position: "absolute", bottom: 10, right: 12, flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(11,18,32,0.75)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99 },
-  distTxt:   { fontSize: 11, fontWeight: "700", color: "#fff" },
+  // ── What sits on the photo ──
+  // Sports top-left, rating top-right, place and distance bottom-left.
+  // Bottom-right is left clear on purpose: it is where a thumb rests.
+  chipStack:   { position: "absolute", top: 10, left: 10, flexDirection: "row", alignItems: "center", gap: 6 },
+  chip:        { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 9, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.95)", maxWidth: 118 },
+  chipTxt:     { fontSize: 11.5, fontWeight: "600", flexShrink: 1 },
+  moreChip:    { height: 26, paddingHorizontal: 9, justifyContent: "center", borderRadius: 999, backgroundColor: "rgba(11,18,32,0.72)" },
+  moreChipTxt: { fontSize: 11.5, fontWeight: "700", color: "#fff" },
 
-  topOverlay:    { position: "absolute", top: 12, left: 14, right: 90 },
-  bottomOverlay: { position: "absolute", bottom: 8, left: 8, right: 100 },
-  name:    { fontSize: 19, fontWeight: "900", color: "#fff", letterSpacing: -0.3 },
-  locTxt:  { fontSize: 12, color: "#fff", fontWeight: "700", maxWidth: 180 },
-  locationBadge: {
-    flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start",
-    backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 10, paddingVertical: 6,
-    borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
-  },
+  ratePill:    { position: "absolute", top: 10, right: 10, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.95)" },
+  // An offer badge is drawn at top:10 right:10 as well, so when one is
+  // running the rating drops a row and the two stack instead of printing
+  // one on top of the other.
+  ratePillLow: { top: 44 },
+  rateTxt:     { fontSize: 11.5, fontWeight: "700", color: BRAND },
 
-  // ── bottom bar ──
-  bottom:        { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", paddingHorizontal: 12, paddingVertical: 12 },
-  priceCol:      { marginRight:6 },
-  bottomLabel:   { fontSize: 10, color: "#9CA3AF", fontWeight: "500", textTransform: "uppercase", letterSpacing: 0.4 },
-  bottomPrice:   { fontSize: 15, fontWeight: "900", color: BRAND, marginTop: 1 },
-  dayPriceValue: { fontSize: 13, fontWeight: "600", color: "#6B7280", marginTop: 1 },
-  dividerV:      { width: 1, height: 30, backgroundColor: "#E5E7EB", marginRight: 5 },
-  sportsBottom:  { flex: 1, flexDirection: "row", alignItems: "center", gap: 5, marginRight: 8 },
-  sportItem:     { alignItems: "center", maxWidth: 46 },
-  sportCircle:   { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
-  sportName:     { fontSize: 9.5, color: "#374151", fontWeight: "600", marginTop: 3 },
-  bookBtn:       { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#178c42", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-  bookBtnTxt:    { fontSize: 12, fontWeight: "800", color: "#fff" },
-    callBtn:       { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#15803D", paddingHorizontal: 12, paddingVertical: 8 },
-  callBtnTxt:    { color: "#15803D" },
+  // Only the distance rides on the photo now. The area name reads better
+  // under the turf's own name, where no slab is needed behind it.
+  distPill: { position: "absolute", bottom: 10, left: 10, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(11,18,32,0.72)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  distTxt:  { fontSize: 11.5, fontWeight: "600", color: "#fff" },
+
+  body:  { paddingHorizontal: 12, paddingTop: 9, paddingBottom: 9 },
+  // stretch, so the two columns are the same height whatever is in them
+  row:   { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  left:  { flex: 1, minWidth: 0, justifyContent: "center" },
+  // stretch here too: it makes the button exactly as wide as the price
+  // line above it, so the right column reads as one piece.
+  right: { flexShrink: 0, alignItems: "stretch" },
+
+  name: { fontSize: 16, fontWeight: "800", color: BRAND, letterSpacing: -0.3 },
+
+  // One line, then cut. A pin and a line of grey under the name reads as
+  // the turf's address; a second line reads as a paragraph. The icon is
+  // pulled a pixel left so its edge lines up with the N of the name
+  // rather than the box the glyph sits in.
+  placeRow:  { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  placeIcon: { marginLeft: -1 },
+  placeTxt:  { flex: 1, minWidth: 0, fontSize: 12, fontWeight: "500", color: "#6B7280" },
+
+  hoursRow:  { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
+  hoursTxt:  { flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: "500", color: "#9CA3AF" },
+
+  payTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "flex-end", gap: 5 },
+  payAmt: { fontSize: 17, fontWeight: "800", color: BRAND, letterSpacing: -0.4 },
+  payLbl: { fontSize: 11.5, fontWeight: "600", color: "#6B7280" },
+
+  bookBtn:    { flexShrink: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 30, minWidth: 86, paddingHorizontal: 10, marginTop: 4, backgroundColor: "#15803D", borderRadius: 9 },
+  bookBtnTxt: { fontSize: 12.5, fontWeight: "700", color: "#fff" },
+  callBtn:    { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#15803D" },
+  callBtnTxt: { color: "#15803D" },
 });
 
 
@@ -663,11 +751,13 @@ function FeaturedSectionRow({
   allTurfs, sortedTurfs,
   allGyms, sortedGyms,
   allBallMachines, sortedBallMachines,
+  allSnooker, sortedSnooker,
   allHighlights, 
   userCoords, 
   onTurf, 
   onGym,
   onBallMachine,
+  onSnooker,
   onExplore, 
   onHighlight,
   offersByTurf = {},
@@ -686,23 +776,42 @@ function FeaturedSectionRow({
   sortedGyms: any[];
   allBallMachines: any[];
   sortedBallMachines: any[];
+  allSnooker: any[];
+  sortedSnooker: any[];
   allHighlights: HighlightCard[];
   userCoords: { lat: number; lng: number } | null;
   onTurf: (id: string) => void;
   onGym: (id: string) => void;
   onBallMachine: (id: string) => void;
+  onSnooker: (id: string) => void;
   onExplore: () => void;
   onHighlight: (card: HighlightCard) => void;
 }) {
   // ✅ Determine which venue type this section shows
-  const isGymSection = section.venueType === "gym";
+  const isGymSection         = section.venueType === "gym";
   const isBallMachineSection = section.venueType === "ball_machine";
+  const isSnookerSection     = section.venueType === "snooker";
 
   // ✅ Pick the right data sources based on venueType
-  const allVenues    = isGymSection ? allGyms    : isBallMachineSection ? allBallMachines    : allTurfs;
-  const sortedVenues = isGymSection ? sortedGyms : isBallMachineSection ? sortedBallMachines : sortedTurfs;
-  const manualIds    = isGymSection ? (section.gymIds || []) : isBallMachineSection ? (section.ballMachineIds || []) : section.turfIds;
-  const onTap        = isGymSection ? onGym : isBallMachineSection ? onBallMachine : onTurf;
+  const allVenues =
+    isGymSection ? allGyms : isBallMachineSection ? allBallMachines : isSnookerSection ? allSnooker : allTurfs;
+  const sortedVenues =
+    isGymSection ? sortedGyms : isBallMachineSection ? sortedBallMachines : isSnookerSection ? sortedSnooker : sortedTurfs;
+  const manualIds =
+    isGymSection ? (section.gymIds || [])
+    : isBallMachineSection ? (section.ballMachineIds || [])
+    : isSnookerSection ? (section.snookerIds || [])
+    : section.turfIds;
+  const onTap =
+    isGymSection ? onGym : isBallMachineSection ? onBallMachine : isSnookerSection ? onSnooker : onTurf;
+
+  // A hand-picked turf section may also name a snooker/pool club, so a club
+  // card can sit in between the turf cards. Only hand-picked ones: "nearby",
+  // "all", "sport" and "location" stay pure turf, so no club ever turns up on
+  // its own — it shows up only where it was put on purpose.
+  const pickPool = isGymSection || isBallMachineSection || isSnookerSection
+    ? allVenues
+    : [...allVenues, ...allSnooker];
 
   const venuesToShow = useMemo(() => {
     const max = section.maxItems ?? 6;
@@ -711,7 +820,7 @@ function FeaturedSectionRow({
     if (section.type === "highlights") return [];
     if (section.type === "manual") {
       return manualIds
-        .map(id => allVenues.find(v => v.id === id))
+        .map(id => pickPool.find(v => v.id === id))
         .filter(Boolean);
     }
     if (section.type === "sport") {
@@ -723,7 +832,7 @@ function FeaturedSectionRow({
       return allVenues.filter(t => (t.location || "").toLowerCase().includes(loc));
     }
     return [];
-  }, [section, allVenues, sortedVenues, manualIds]);
+  }, [section, allVenues, sortedVenues, manualIds, allSnooker]);
 
   // ── Highlights ("Top Picks For You") — slim pills ──────────────────────
   // Works as a light divider between the horizontal and vertical turf
@@ -764,13 +873,8 @@ function FeaturedSectionRow({
           <Text style={s.sectionEmoji}>{section.icon}</Text>
           <View>
             <Text style={s.sectionTitle}>{section.title}</Text>
-            {section.subtitle ? <Text style={s.sectionSubtitle}>{section.subtitle}</Text> : null}
           </View>
         </View>
-        <TouchableOpacity style={s.seeAllBtn} onPress={onExplore} activeOpacity={0.7}>
-          <Text style={s.seeAllTxt}>See all</Text>
-          <Ionicons name="arrow-forward" size={13} color={BRAND} />
-        </TouchableOpacity>
       </View>
 
       {/* ✅ Render the right card based on venueType */}
@@ -806,6 +910,36 @@ function FeaturedSectionRow({
             />
           ))}
         </ScrollView>
+      ) : isSnookerSection ? (
+        // ── 🎱 Snooker / pool clubs. Horizontal gets the compact card, grid
+        //    gets the full-width one — same two shapes Explore and Home use. ──
+        section.style === "horizontal" ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12, paddingRight: 4, paddingBottom: 4 }}
+          >
+            {venuesToShow.map((item: any) => (
+              <SnookerCardHorizontal
+                key={item.id}
+                item={item}
+                userCoords={userCoords}
+                onPress={() => onTap(item.id)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
+          <View>
+            {venuesToShow.map((item: any) => (
+              <SnookerCardGrid
+                key={item.id}
+                item={item}
+                userCoords={userCoords}
+                onPress={() => onTap(item.id)}
+              />
+            ))}
+          </View>
+        )
       ) : section.style === "horizontal" ? (
         // ── Turf horizontal: TrendCard ──
         <ScrollView
@@ -813,7 +947,16 @@ function FeaturedSectionRow({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 12, paddingRight: 4, paddingBottom: 4 }}
         >
-          {venuesToShow.map((item: any) => (
+          {venuesToShow.map((item: any) => item.venueType === "snooker" ? (
+            // A club in a turf row: same 258x128 card shape as TrendCard, but
+            // the snooker card's own info (tables, per-hour rate).
+            <SnookerCardHorizontal
+              key={item.id}
+              item={item}
+              userCoords={userCoords}
+              onPress={() => onSnooker(item.id)}
+            />
+          ) : (
             <TrendCard
               key={item.id}
               item={item}
@@ -829,8 +972,18 @@ function FeaturedSectionRow({
       ) : (
         // ── Turf grid: FullCard ──
         <View>
-          {venuesToShow.map((item: any) => (
-            <FullCard key={item.id} item={item} userCoords={userCoords} onPress={() => onTap(item.id)} offer={isPhoneOnly(item) ? undefined : offersByTurf[item.id]} />
+          {venuesToShow.map((item: any) => item.venueType === "snooker" ? (
+            // Same for the grid style: the full-width club card matches FullCard.
+            <SnookerCardGrid key={item.id} item={item} userCoords={userCoords} onPress={() => onSnooker(item.id)} />
+          ) : (
+            <FullCard
+              key={item.id}
+              item={item}
+              userCoords={userCoords}
+              onPress={() => onTap(item.id)}
+              offer={isPhoneOnly(item) ? undefined : offersByTurf[item.id]}
+              nextFree={nextFreeByTurf[item.id]}
+            />
           ))}
         </View>
       )}
@@ -889,6 +1042,251 @@ const oc = StyleSheet.create({
   qual:    { flex: 1, fontSize: 11, fontWeight: "700", color: "#6B7280" },
 });
 
+
+
+// -----------------------------------------------------------------------------
+// SearchOverlay - search happens ON the home screen, not by jumping to Explore
+// -----------------------------------------------------------------------------
+// Explore is a browsing screen with its own sport, area and price filters. A
+// player who taps the search bar is not browsing: they have a name in mind and
+// want to get there. So this lays over home and closes back to exactly where
+// they were, scroll position and all.
+// One box searches names, sports and areas together, because a player types
+// whatever they happen to remember.
+const RECENTS_KEY = "playon.recentSearches";
+
+function Matched({ text, term, style, hit }: { text: string; term: string; style: any; hit: any }) {
+  const i = term ? text.toLowerCase().indexOf(term) : -1;
+  if (i < 0) return <Text style={style} numberOfLines={1}>{text}</Text>;
+  return (
+    <Text style={style} numberOfLines={1}>
+      {text.slice(0, i)}
+      <Text style={hit}>{text.slice(i, i + term.length)}</Text>
+      {text.slice(i + term.length)}
+    </Text>
+  );
+}
+
+function SearchOverlay({ turfs, snooker, onPick, onClose }: {
+  turfs: any[];
+  snooker: any[];
+  onPick: (item: any) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [q, setQ] = useState("");
+  const [recents, setRecents] = useState<string[]>([]);
+
+  // Search is drawn on top of home rather than being a screen of its own,
+  // so Android's back button knows nothing about it: pressing back went
+  // past home and straight out of the app. While this overlay is up it
+  // takes the press itself and closes the search instead. Returning true
+  // tells Android the press is dealt with. The handler is registered once
+  // and reads onClose through a ref, so a new arrow from the parent on
+  // every render does not keep tearing the listener down and rebuilding it.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(RECENTS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (alive && Array.isArray(list)) {
+          setRecents(list.filter((x: any) => typeof x === "string").slice(0, 6));
+        }
+      } catch {}
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const save = (list: string[]) => {
+    setRecents(list);
+    AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(list)).catch(() => {});
+  };
+
+  const pool = useMemo(() => [...turfs, ...snooker], [turfs, snooker]);
+  const term = q.trim().toLowerCase();
+
+  // Name match first, then area, then sport - a typed name should never sit
+  // below a turf that merely happens to be in a matching area.
+  const results = useMemo(() => {
+    if (term.length === 0) return [];
+    const scored: { item: any; rank: number }[] = [];
+    pool.forEach((v: any) => {
+      const name = String(v.name || "").toLowerCase();
+      const loc  = String(v.location || "").toLowerCase();
+      const sp   = getSport(v).join(" ").toLowerCase();
+      if (name.startsWith(term))    scored.push({ item: v, rank: 0 });
+      else if (name.includes(term)) scored.push({ item: v, rank: 1 });
+      else if (loc.includes(term))  scored.push({ item: v, rank: 2 });
+      else if (sp.includes(term))   scored.push({ item: v, rank: 3 });
+    });
+    scored.sort((a, b) => a.rank - b.rank);
+    return scored.slice(0, 25).map(x => x.item);
+  }, [pool, term]);
+
+  // Chips come from what this city actually has listed, so a chip never leads
+  // to an empty result.
+  const popular = useMemo(() => {
+    const sports = new Map<string, number>();
+    const areas  = new Map<string, number>();
+    pool.forEach((v: any) => {
+      getSport(v).forEach(sp => sports.set(sp, (sports.get(sp) ?? 0) + 1));
+      const a = String(v.location || "").split(",")[0].trim();
+      if (a) areas.set(a, (areas.get(a) ?? 0) + 1);
+    });
+    const top = (m: Map<string, number>, n: number) =>
+      [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+    return [...top(sports, 4), ...top(areas, 3)];
+  }, [pool]);
+
+  const pick = (item: any) => {
+    const name = String(item.name || "").trim();
+    if (name) save([name, ...recents.filter(r => r.toLowerCase() !== name.toLowerCase())].slice(0, 6));
+    onPick(item);
+  };
+
+  return (
+    <View style={[so.sheet, { paddingTop: insets.top + 10 }]}>
+      <View style={so.bar}>
+        <TouchableOpacity
+          onPress={onClose}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityLabel="Close search"
+        >
+          <Ionicons name="arrow-back" size={22} color={BRAND} />
+        </TouchableOpacity>
+        <View style={so.field}>
+          <Ionicons name="search-outline" size={18} color="#6B7280" />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            autoFocus
+            placeholder="Search turfs, sports or areas"
+            placeholderTextColor="#9CA3AF"
+            style={so.input}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          {q.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setQ("")}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Clear search"
+            >
+              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
+        {term.length === 0 ? (
+          <View>
+            {recents.length > 0 && (
+              <View style={so.block}>
+                <View style={so.blockHead}>
+                  <Text style={so.kicker}>RECENT</Text>
+                  <TouchableOpacity onPress={() => save([])} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Text style={so.clear}>Clear</Text>
+                  </TouchableOpacity>
+                </View>
+                {recents.map(r => (
+                  <View key={r} style={so.recentRow}>
+                    <TouchableOpacity style={so.recentTap} onPress={() => setQ(r)} activeOpacity={0.7}>
+                      <Ionicons name="time-outline" size={17} color="#9CA3AF" />
+                      <Text style={so.recentTxt} numberOfLines={1}>{r}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => save(recents.filter(x => x !== r))}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      accessibilityLabel={"Remove " + r}
+                    >
+                      <Ionicons name="close" size={16} color="#9CA3AF" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+            {popular.length > 0 && (
+              <View style={so.block}>
+                <Text style={so.kicker}>POPULAR</Text>
+                <View style={so.chips}>
+                  {popular.map(p => (
+                    <TouchableOpacity key={p} style={so.chip} onPress={() => setQ(p)} activeOpacity={0.75}>
+                      <Text style={so.chipTxt}>{p}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
+        ) : results.length === 0 ? (
+          <View style={so.block}>
+            <Text style={so.emptyTitle}>No match for "{q.trim()}"</Text>
+            <Text style={so.emptySub}>Try a turf name, a sport like Cricket, or an area like Rajapeth.</Text>
+          </View>
+        ) : (
+          <View style={so.block}>
+            <Text style={so.kicker}>{results.length === 1 ? "1 RESULT" : results.length + " RESULTS"}</Text>
+            {results.map((item: any) => {
+              const sp  = getSport(item);
+              const cfg = SPORT_STYLE[sp[0]] ?? SPORT_FALLBACK;
+              return (
+                <TouchableOpacity key={item.id} style={so.row} onPress={() => pick(item)} activeOpacity={0.75}>
+                  <View style={[so.rowIcon, { backgroundColor: cfg.color + "1A" }]}>
+                    <Ionicons name={cfg.icon} size={16} color={cfg.color} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Matched text={String(item.name || "-")} term={term} style={so.rowName} hit={so.rowHit} />
+                    <Text style={so.rowSub} numberOfLines={1}>
+                      {item.location || "-"}{sp.length > 0 ? " · " + sp.slice(0, 2).join(", ") : ""}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={17} color="#CBD5E1" />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const so = StyleSheet.create({
+  sheet:     { ...StyleSheet.absoluteFillObject, backgroundColor: "#F5F5F5", zIndex: 50, elevation: 24 },
+  bar:       { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
+  field:     { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 9, height: 44, paddingHorizontal: 13, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12 },
+  input:     { flex: 1, minWidth: 0, fontSize: 14.5, color: BRAND, padding: 0 },
+  block:     { paddingHorizontal: 16, paddingTop: 12 },
+  blockHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  kicker:    { fontSize: 11, fontWeight: "800", color: "#9CA3AF", letterSpacing: 0.8 },
+  clear:     { fontSize: 12.5, fontWeight: "700", color: "#15803D" },
+  recentRow: { flexDirection: "row", alignItems: "center", height: 44 },
+  recentTap: { flex: 1, minWidth: 0, height: "100%", flexDirection: "row", alignItems: "center", gap: 10 },
+  recentTxt: { flex: 1, minWidth: 0, fontSize: 14.5, color: BRAND, fontWeight: "600" },
+  chips:     { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  chip:      { height: 34, justifyContent: "center", paddingHorizontal: 13, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 17 },
+  chipTxt:   { fontSize: 13, fontWeight: "700", color: BRAND },
+  row:       { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#EEF0F2" },
+  rowIcon:   { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowName:   { fontSize: 14.5, color: BRAND, fontWeight: "600" },
+  rowHit:    { fontWeight: "900", color: "#15803D" },
+  rowSub:    { fontSize: 12, color: "#6B7280", marginTop: 2 },
+  emptyTitle:{ fontSize: 15, fontWeight: "800", color: BRAND, marginTop: 6 },
+  emptySub:  { fontSize: 13, color: "#6B7280", marginTop: 5, lineHeight: 19 },
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ListYourTurfCard — the ONE "Add a Turf" entry → app/add-a-turf.tsx chooser
@@ -999,6 +1397,17 @@ export default function Home() {
   const [savedIds,     setSavedIds]     = useState<Set<string>>(new Set());
   const [detecting,    setDetecting]    = useState(false);
   const [bannerPaused, setBannerPaused] = useState(false);
+  const [searchOpen,   setSearchOpen]   = useState(false);
+
+  // Drives the collapsing top row. Not the native driver: height is a layout
+  // property, and laying out is exactly what keeps the search bar's touch area
+  // under the search bar.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const topRowH = scrollY.interpolate({
+    inputRange: [0, TOP_ROW_H],
+    outputRange: [TOP_ROW_H, 0],
+    extrapolate: "clamp",
+  });
   const [bannerLoaded, setBannerLoaded] = useState<Record<string, boolean>>({});
   // 🏙️ City. cityId = Live PlayOn city whose turfs Home shows.
   // comingSoon = player is somewhere PlayOn isn't live → Home shows "coming soon".
@@ -1210,7 +1619,11 @@ const data = snap.docs
         else if (d.cityId) showLiveCity(d.cityId, d.cityName || d.city || "Amravati");
         else if (d.city) showComingSoon(d.city, d.latitude, d.longitude);
         else setLocation(d.location || "Amravati");
-        if (d.photoURL) setUserAvatar(d.photoURL);
+        // Edit Profile saves the picture as `photo`; `photoURL` is the older
+        // name some accounts still carry. Read both, newer first, or a player
+        // sets a photo and Home keeps showing the old avatar.
+        const avatar = d.photo || d.photoURL;
+        if (avatar) setUserAvatar(avatar);
         if (d.latitude != null && d.longitude != null)
           setUserCoords({ lat: d.latitude, lng: d.longitude });
         if (Array.isArray(d.savedTurfs)) setSavedIds(new Set(d.savedTurfs as string[]));
@@ -1423,7 +1836,13 @@ const data = snap.docs
   );
 
   const actualTurfs = useMemo(
-    () => cityTurfs.filter((t: any) => t.venueType !== "gym" && t.venueType !== "ball_machine"),
+    () => cityTurfs.filter((t: any) =>
+      t.venueType !== "gym" && t.venueType !== "ball_machine" && t.venueType !== "snooker"),
+    [cityTurfs]
+  );
+
+  const actualSnooker = useMemo(
+    () => cityTurfs.filter((t: any) => t.venueType === "snooker"),
     [cityTurfs]
   );
 
@@ -1439,7 +1858,8 @@ const data = snap.docs
 
   // Live city but no venues listed yet (e.g. Nagpur just switched to Live)
   const emptyLiveCity = !!cityId && !comingSoon &&
-    actualTurfs.length === 0 && actualGyms.length === 0 && actualBallMachines.length === 0;
+        actualTurfs.length === 0 && actualGyms.length === 0 && actualBallMachines.length === 0 &&
+    actualSnooker.length === 0;
 
 
   // ─── Sort turfs (excluding gyms) by distance ──────────────────────────
@@ -1484,6 +1904,22 @@ const data = snap.docs
     });
   }, [actualBallMachines, userCoords]);
 
+  
+  // ─── Sort snooker clubs by distance ────────────────────────────────────
+  const sortedSnooker = useMemo(() => {
+    if (!userCoords) return actualSnooker;
+    return [...actualSnooker].sort((a, b) => {
+      const hasA = a.latitude != null && a.longitude != null;
+      const hasB = b.latitude != null && b.longitude != null;
+      if (!hasA && !hasB) return 0;
+      if (!hasA) return 1;
+      if (!hasB) return -1;
+      return haversine(userCoords.lat, userCoords.lng, a.latitude, a.longitude) -
+             haversine(userCoords.lat, userCoords.lng, b.latitude, b.longitude);
+    });
+  }, [actualSnooker, userCoords]);
+  
+
   // ─── "Next free" per turf (undefined until today's slots load) ────────
   const nextFreeByTurf = useMemo(() => {
     const map: Record<string, string | null | undefined> = {};
@@ -1521,6 +1957,10 @@ const goToBallMachine = (id: string) => {
   router.push(`/turf/ball-machine-details/${id}`);
 };
 
+const goToSnooker = (id: string) => {
+  router.push(`/turf/snooker/${id}`);
+};
+
   if (loading) return (
     <SafeAreaView style={s.center}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F5F5" />
@@ -1532,73 +1972,20 @@ const goToBallMachine = (id: string) => {
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F5F5" />
-      <ScrollView
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={BRAND} />}
+        contentContainerStyle={[s.scroll, { paddingTop: insets.top + HEADER_FULL }]}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={BRAND}
+            progressViewOffset={insets.top + HEADER_FULL}
+          />
+        }
       >
-        {/* ── Header ── */}
-        <View style={s.fixedHeader}>
-            <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-            {/* PlayOn logo — tap it to update to your current location
-                (same as tapping the "Amravati" line). The "Playon" word
-                itself is not a button. */}
-            <TouchableOpacity
-              onPress={detectLocation}
-              disabled={detecting}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel="PlayOn logo. Tap to update to your current location"
-            >
-              <Image
-                source={require("../../assets/images/playon-receipt-logo.png")}
-                style={[s.headerLogo, detecting && { opacity: 0.5 }]}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-            <View style={s.headerTextBlock}>
-              <Text style={s.appTitle}>Playon</Text>
-              {/* 🏙️ Tap → detect current GPS location → that city's turfs
-                  (or "PlayOn is coming to <city>" when it isn't live there) */}
-              <TouchableOpacity
-                style={s.locationBtn}
-                activeOpacity={0.75}
-                onPress={detectLocation}
-                disabled={detecting}
-                accessibilityLabel={`Location ${location}. Tap to update to your current location`}
-              >
-                {detecting
-                  ? <ActivityIndicator size="small" color="#15803D" style={{ transform: [{ scale: 0.55 }], width: 12, height: 12 }} />
-                  : <Ionicons name="locate" size={12} color="#15803D" />}
-                <Text style={s.locationTxt} numberOfLines={1}>
-                  {detecting ? "Detecting…" : location}
-                </Text>
-                {!detecting && <Ionicons name="refresh" size={11} color="#15803D" />}
-              </TouchableOpacity>
-            </View>
-            <View style={s.headerIcons}>
-              <TouchableOpacity style={s.iconCircle} onPress={() => router.push("/(tabs)/explore")} activeOpacity={0.8}>
-                <Ionicons name="search-outline" size={21} color={BRAND} />
-              </TouchableOpacity>
-              <TouchableOpacity style={s.iconCircle} onPress={() => router.push("/notification/user-notification")} activeOpacity={0.8}>
-                <Ionicons name="notifications-outline" size={21} color={BRAND} />
-                {notifCount > 0 && <View style={s.badge}><Text style={s.badgeTxt}>{notifCount}</Text></View>}
-              </TouchableOpacity>
-               <TouchableOpacity
-                style={s.walletBtn}
-                onPress={() => user ? router.push("/wallet" as any) : router.push("/(auth)/login")}
-                activeOpacity={0.85}
-              >
-                <Text style={{ fontSize: 14 }}>🪙</Text>
-                <Text style={s.walletBtnTxt}>
-                  {walletBalance > 0 ? walletBalance : "0"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-
         {/* ── Banners ── */}
         {/* Whole banner is the button (no "View Now"). Fixed 2:1 ratio, no
             parallax shrink, so the designed image shows complete. Text from
@@ -1771,13 +2158,8 @@ const goToBallMachine = (id: string) => {
           <Text style={s.sectionEmoji}>{section.icon || "🔥"}</Text>
           <View>
             <Text style={s.sectionTitle}>{section.title || "Offers today"}</Text>
-            {section.subtitle ? <Text style={s.sectionSubtitle}>{section.subtitle}</Text> : null}
           </View>
         </View>
-        <TouchableOpacity style={s.seeAllBtn} onPress={() => router.push("/(tabs)/explore")} activeOpacity={0.7}>
-          <Text style={s.seeAllTxt}>See all</Text>
-          <Ionicons name="arrow-forward" size={13} color={BRAND} />
-        </TouchableOpacity>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
         {offerTurfs.slice(0, section.maxItems ?? 10).map((t: any) => (
@@ -1796,11 +2178,14 @@ const goToBallMachine = (id: string) => {
     sortedGyms={sortedGyms}         // ✅ NEW
     allBallMachines={actualBallMachines}     // ✅ NEW
     sortedBallMachines={sortedBallMachines}  // ✅ NEW
+    allSnooker={actualSnooker}               // 🎱
+    sortedSnooker={sortedSnooker}            // 🎱
     allHighlights={cityHighlights}
     userCoords={userCoords}
     onTurf={goToTurf}
     onGym={goToGym}                 // ✅ NEW
     onBallMachine={goToBallMachine} // ✅ NEW
+    onSnooker={goToSnooker}         // 🎱
     onExplore={() => router.push("/(tabs)/explore")}
     onHighlight={onHighlightTap}
     offersByTurf={offersByTurf}
@@ -1845,6 +2230,10 @@ const goToBallMachine = (id: string) => {
         </View>
       )}
 
+      {/* Snooker / pool clubs have NO built-in row. They appear only where an
+          admin section puts them — either a 🎱 Clubs section of their own, or
+          picked by hand into a turf section so the club card sits in between
+          the turf cards. Nothing shows until you add it in the admin panel. */}
 
       {/* ── More from PlayOn — Toss, Scorer, Refer & Earn, Refer a Venue ── */}
       <OtherProductsSection router={router} />
@@ -1852,7 +2241,119 @@ const goToBallMachine = (id: string) => {
       {/* ── Turf owners — slim strip, last on the page ── */}
       <ListYourTurfCard router={router} />
 
-      </ScrollView>
+      </Animated.ScrollView>
+
+      {/* ── Header ── */}
+      {/* Outside the ScrollView, pinned with position:absolute. It is NOT a
+          sticky header: React Native moves a sticky header with a transform,
+          and on Android the touch target stays behind at the view's original
+          position — the bar drew in the right place but every tap on it went
+          to whatever was underneath. Here nothing is transformed. The top row
+          collapses by height instead, which is a real layout change, so the
+          search bar's touch area always matches where it is drawn.
+          The ScrollView's own paddingTop is the header at full size, so as the
+          row shrinks 1:1 with the scroll the content meets the bar exactly —
+          no jump, no gap. */}
+      <View style={[s.headerFixed, { paddingTop: insets.top }]}>
+        <Animated.View style={{ height: topRowH, overflow: "hidden", justifyContent: "flex-end" }}>
+        {/* ── Header, top row — logo, bell, coins. Scrolls away. ── */}
+        <View style={s.headerTop}>
+            {/* PlayOn logo — tap it to update to your current location
+                (same as the city in the search bar below). The "Playon" word
+                itself is not a button. */}
+            <TouchableOpacity
+              onPress={detectLocation}
+              disabled={detecting}
+              activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel="PlayOn logo. Tap to update to your current location"
+            >
+              <Image
+                source={require("../../assets/images/playon-receipt-logo.png")}
+                style={[s.headerLogo, detecting && { opacity: 0.5 }]}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+            {/* Title alone on this line. The city used to sit under it AND in
+                the search bar below — two buttons, 60px apart, doing the same
+                GPS detect. It now lives in the bar only. */}
+            <View style={s.headerTextBlock}>
+              <Text style={s.appTitle}>Playon</Text>
+            </View>
+            <View style={s.headerIcons}>
+              <TouchableOpacity style={s.iconCircle} onPress={() => router.push("/notification/user-notification")} activeOpacity={0.8}>
+                <Ionicons name="notifications-outline" size={21} color={BRAND} />
+                {notifCount > 0 && <View style={s.badge}><Text style={s.badgeTxt}>{notifCount}</Text></View>}
+              </TouchableOpacity>
+               <TouchableOpacity
+                style={s.walletBtn}
+                onPress={() => user ? router.push("/wallet" as any) : router.push("/(auth)/login")}
+                activeOpacity={0.85}
+              >
+                <Text style={{ fontSize: 14 }}>🪙</Text>
+                <Text style={s.walletBtnTxt}>
+                  {walletBalance > 0 ? walletBalance : "0"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+        </View>
+        </Animated.View>
+        {/* ── Search ── */}
+        {/* This block never moves: it is the part of the header that stays
+            while the row above it collapses away. One bar
+            across the width, the way a search box reads as a search box — the
+            round icon it replaced was the same size as the bell beside it, so
+            nothing marked search out as the first thing you do. Tapping it
+            opens search on this screen — see SearchOverlay. */}
+        <View style={s.headerSearch}>
+          <View style={s.searchBar}>
+            <TouchableOpacity
+              style={s.searchTap}
+              activeOpacity={0.7}
+              onPress={() => setSearchOpen(true)}
+              accessibilityRole="search"
+              accessibilityLabel="Search turfs, sports or areas"
+            >
+              <Ionicons name="search-outline" size={19} color="#6B7280" />
+              <Text style={s.searchTxt} numberOfLines={1}>Search turfs, sports or areas</Text>
+            </TouchableOpacity>
+            <View style={s.searchDivider} />
+            {/* 🏙️ Tap → detect current GPS location → that city's turfs
+                (or "PlayOn is coming to <city>" when it isn't live there) */}
+            <TouchableOpacity
+              style={s.searchLoc}
+              onPress={detectLocation}
+              disabled={detecting}
+              activeOpacity={0.7}
+              hitSlop={{ top: 12, bottom: 12, left: 6, right: 10 }}
+              accessibilityLabel={`Location ${shortPlace(location)}. Tap to update to your current location`}
+            >
+              {detecting
+                ? <ActivityIndicator size="small" color="#15803D" style={{ transform: [{ scale: 0.55 }], width: 14, height: 14 }} />
+                : <Ionicons name="location" size={15} color="#15803D" />}
+              <Text style={s.searchLocTxt} numberOfLines={1}>
+                {detecting ? "Detecting…" : shortPlace(location)}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* Search sits on top of home, so closing it puts the player back exactly
+          where they were instead of on a different tab. */}
+      {searchOpen && (
+        <SearchOverlay
+          turfs={actualTurfs}
+          snooker={actualSnooker}
+          onClose={() => setSearchOpen(false)}
+          onPick={(item: any) => {
+            setSearchOpen(false);
+            if (item?.venueType === "snooker") goToSnooker(item.id);
+            else goToTurf(item.id);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -1879,14 +2380,21 @@ const s = StyleSheet.create({
   loadTxt:{ marginTop: 12, fontSize: 14, color: "#6B7280" },
   scroll: { paddingBottom: 110 },
   
-fixedHeader: {
-  backgroundColor: "#F5F5F5",
-
-    paddingBottom: 8,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 5, elevation: 5, zIndex: 10,
-  },
-  header:          { flexDirection: "row", alignItems: "center", paddingHorizontal: 16 },
+  // Two separate blocks now, both direct children of the ScrollView: the top
+  // row scrolls, the search block sticks. Both carry the page colour so the
+  // cards passing underneath never show through.
+  headerTop:       { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6, backgroundColor: "#F5F5F5" },
+  // No shadow and no elevation here on purpose. Android draws an elevation
+  // shadow on all four sides, so this block was shading the row above it and
+  // the two read as separate strips in different greys. Flat, both blocks are
+  // the one colour and the header looks like one piece. zIndex alone keeps the
+  // pinned bar above the banner and cards that scroll under it — RN honours
+  // zIndex on Android by reordering siblings, so elevation is not needed for
+  // that.
+  headerSearch:    { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 10, backgroundColor: "#F5F5F5" },
+  // The whole header sits over the scrolling page. One background, one shade,
+  // no shadow between the two rows.
+  headerFixed:     { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#F5F5F5" },
   // Title + location together are exactly as tall as the 40px icon circles,
   // so the whole header sits on one line.
   // Everything in the header row is 40px tall so it all sits on one line.
@@ -1896,6 +2404,12 @@ fixedHeader: {
   locationBtn:     { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", maxWidth: "100%", height: 16 },
   locationTxt:     { fontSize: 12, lineHeight: 16, color: "#15803D", fontWeight: "700", flexShrink: 1 },
   headerIcons:     { flexDirection: "row", alignItems: "center", gap: 8 },
+  searchBar:       { flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 14, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12 },
+  searchTap:       { flex: 1, minWidth: 0, height: "100%", flexDirection: "row", alignItems: "center", gap: 10 },
+  searchTxt:       { flex: 1, minWidth: 0, fontSize: 14, color: "#9CA3AF" },
+  searchDivider:   { width: 1, height: 20, backgroundColor: "#E5E7EB", marginHorizontal: 10 },
+  searchLoc:       { height: "100%", maxWidth: 112, flexDirection: "row", alignItems: "center", gap: 4 },
+  searchLocTxt:    { flexShrink: 1, fontSize: 12.5, fontWeight: "800", color: "#15803D" },
   iconCircle:      { width: 40, height: 40, borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "#E5E7EB", alignItems: "center", justifyContent: "center" },
   badge:           { position: "absolute", top: -3, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#EF4444", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#F5F5F5" },
   badgeTxt:        { fontSize: 10, fontWeight: "900", color: "#fff" },

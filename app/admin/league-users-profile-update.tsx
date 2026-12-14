@@ -139,7 +139,7 @@ export default function PlayerProfileConfig() {
       {/* Header */}
        <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <View>
           <Text style={s.headerTitle}>Player Profile Config</Text>
@@ -248,7 +248,7 @@ export default function PlayerProfileConfig() {
             />
             <Text style={[
               s.explainTxt,
-              { color: parseInt(fee, 10) === 0 ? "#15803D" : "#92400E" }
+              { color: parseInt(fee, 10) === 0 ? "#15803D" : "#B45309" }
             ]}>
               {parseInt(fee, 10) === 0
                 ? "Users can create their Playon ID for free. No Razorpay involved."
@@ -286,9 +286,9 @@ export default function PlayerProfileConfig() {
           activeOpacity={0.85}
         >
           {saving
-            ? <ActivityIndicator color="#fff" />
+            ? <ActivityIndicator color="#FFFFFF" />
             : <>
-                <Ionicons name="save-outline" size={18} color="#fff" />
+                <Ionicons name="save-outline" size={18} color="#FFFFFF" />
                 <Text style={s.saveTxt}>Save Config</Text>
               </>
           }
@@ -313,12 +313,12 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center", justifyContent: "center",
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#fff" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: "#FFFFFF" },
   headerSub:   { fontSize: 12, color: "#9CA3AF", marginTop: 1 },
   headerIcon:  { marginLeft: "auto" },
 
   statBanner: {
-    flexDirection: "row", backgroundColor: "#fff",
+    flexDirection: "row", backgroundColor: "#FFFFFF",
     borderRadius: 14, padding: 16, marginBottom: 14,
     alignItems: "center",
   },
@@ -328,7 +328,7 @@ const s = StyleSheet.create({
   statDivider: { width: 1, height: 32, backgroundColor: "#F3F4F6" },
 
   card: {
-    backgroundColor: "#fff", borderRadius: 14,
+    backgroundColor: "#FFFFFF", borderRadius: 14,
     padding: 16, marginBottom: 14,
   },
   cardRow:   { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -376,5 +376,5 @@ const s = StyleSheet.create({
     gap: 8, backgroundColor: GREEN, borderRadius: 14,
     paddingVertical: 16, marginTop: 4,
   },
-  saveTxt: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  saveTxt: { fontSize: 15, fontWeight: "800", color: "#FFFFFF" },
 });

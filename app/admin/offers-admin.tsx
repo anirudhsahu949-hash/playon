@@ -15,11 +15,11 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { Ionicons } from "@expo/vector-icons";
 
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
-const NAVY = "#0B1220";
-const INK = "#0F172A";
-const SLATE = "#475569";
-const MUTED = "#64748B";
-const PAGE = "#F1F4F7";
+const NAVY = "#0A0F1E";
+const INK = "#111827";
+const SLATE = "#4B5563";
+const MUTED = "#6B7280";
+const PAGE = "#F4F6FA";
 const BRAND = "#15803D";
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const REASONS = ["Discount is too high", "Dates look wrong", "Please add a max discount", "Duplicate offer"];
@@ -88,7 +88,7 @@ export default function OffersAdmin() {
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor={NAVY} />
       <View style={[s.header, { paddingTop: insets.top + 10 }]}>
-        <TouchableOpacity style={s.hBtn} onPress={() => router.back()} accessibilityLabel="Back"><Ionicons name="arrow-back" size={20} color="#fff" /></TouchableOpacity>
+        <TouchableOpacity style={s.hBtn} onPress={() => router.back()} accessibilityLabel="Back"><Ionicons name="arrow-back" size={20} color="#FFFFFF" /></TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.kicker}>ADMIN</Text>
           <Text style={s.title}>Offers to approve</Text>
@@ -128,7 +128,7 @@ export default function OffersAdmin() {
                   <Text style={s.rejectTxt}>Reject…</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={s.approve} disabled={busyId === o.id} onPress={() => approve(o)}>
-                  {busyId === o.id ? <ActivityIndicator color="#fff" /> : <Text style={s.approveTxt}>Approve</Text>}
+                  {busyId === o.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.approveTxt}>Approve</Text>}
                 </TouchableOpacity>
               </View>
             </View>
@@ -146,11 +146,11 @@ export default function OffersAdmin() {
               <View style={s.wrap}>
                 {REASONS.map((r) => (
                   <TouchableOpacity key={r} style={[s.reasonChip, reason === r && { backgroundColor: INK, borderColor: INK }]} onPress={() => setReason(r)}>
-                    <Text style={[s.reasonTxt, reason === r && { color: "#fff" }]}>{r}</Text>
+                    <Text style={[s.reasonTxt, reason === r && { color: "#FFFFFF" }]}>{r}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
-              <TextInput style={s.input} value={reason} onChangeText={setReason} placeholder="Or write a reason" placeholderTextColor="#94A3B8" maxLength={300} multiline />
+              <TextInput style={s.input} value={reason} onChangeText={setReason} placeholder="Or write a reason" placeholderTextColor="#9CA3AF" maxLength={300} multiline />
               <View style={s.btnRow}>
                 <TouchableOpacity style={s.ghost} onPress={() => setRejecting(null)}><Text style={s.ghostTxt}>Back</Text></TouchableOpacity>
                 <TouchableOpacity style={[s.rejectSolid, !reason.trim() && { opacity: 0.5 }]} disabled={!reason.trim()}
@@ -171,34 +171,34 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: { backgroundColor: NAVY, paddingHorizontal: 16, paddingBottom: 16, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, flexDirection: "row", alignItems: "center", gap: 12 },
   hBtn: { width: 44, height: 44, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: "#64748B" },
-  title: { fontSize: 20, fontWeight: "900", color: "#fff" },
+  kicker: { fontSize: 10, letterSpacing: 1.4, fontWeight: "800", color: "#6B7280" },
+  title: { fontSize: 20, fontWeight: "900", color: "#FFFFFF" },
   count: { minWidth: 30, height: 30, borderRadius: 15, backgroundColor: "#F59E0B", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   countTxt: { fontSize: 13, fontWeight: "900", color: NAVY },
-  card: { backgroundColor: "#fff", borderRadius: 18, padding: 14, shadowColor: INK, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 14, shadowColor: INK, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   rowC: { flexDirection: "row", alignItems: "center", gap: 10 },
   disc: { backgroundColor: "#FFFBEB", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12 },
   discTxt: { fontSize: 13, fontWeight: "900", color: "#B45309" },
   cardTitle: { fontSize: 15, fontWeight: "900", color: INK },
   cardSub: { fontSize: 12, fontWeight: "600", color: MUTED },
   detail: { fontSize: 12.5, fontWeight: "600", color: SLATE, marginTop: 10, lineHeight: 18 },
-  why: { backgroundColor: "#FFF7ED", borderRadius: 10, padding: 9, marginTop: 8, fontSize: 11.5, fontWeight: "700", color: "#9A3412" },
+  why: { backgroundColor: "#FFFBEB", borderRadius: 10, padding: 9, marginTop: 8, fontSize: 11.5, fontWeight: "700", color: "#B45309" },
   btnRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   reject: { flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: "#FECACA", backgroundColor: "#FEF2F2", alignItems: "center", justifyContent: "center" },
   rejectTxt: { fontSize: 13.5, fontWeight: "800", color: "#B91C1C" },
   approve: { flex: 1, height: 46, borderRadius: 12, backgroundColor: BRAND, alignItems: "center", justifyContent: "center" },
-  approveTxt: { fontSize: 13.5, fontWeight: "800", color: "#fff" },
-  empty: { backgroundColor: "#fff", borderRadius: 18, padding: 28, alignItems: "center", gap: 4 },
+  approveTxt: { fontSize: 13.5, fontWeight: "800", color: "#FFFFFF" },
+  empty: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 28, alignItems: "center", gap: 4 },
   emptyTitle: { fontSize: 15, fontWeight: "900", color: INK },
   emptySub: { fontSize: 12.5, fontWeight: "600", color: MUTED, textAlign: "center" },
   backdrop: { flex: 1, backgroundColor: "rgba(11,18,32,0.55)" },
-  sheet: { backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
+  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
   sheetTitle: { fontSize: 17, fontWeight: "900", color: INK },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   reasonChip: { height: 32, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: "#E5E7EB", justifyContent: "center" },
-  reasonTxt: { fontSize: 12, fontWeight: "800", color: "#334155" },
-  input: { minHeight: 70, borderRadius: 12, backgroundColor: "#F5F7FA", borderWidth: 1, borderColor: "#E8ECF1", padding: 12, fontSize: 14, color: INK, textAlignVertical: "top" },
-  ghost: { flex: 1, height: 48, borderRadius: 13, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
-  ghostTxt: { fontSize: 14, fontWeight: "800", color: "#334155" },
+  reasonTxt: { fontSize: 12, fontWeight: "800", color: "#374151" },
+  input: { minHeight: 70, borderRadius: 12, backgroundColor: "#F9FAFB", borderWidth: 1, borderColor: "#F4F6FA", padding: 12, fontSize: 14, color: INK, textAlignVertical: "top" },
+  ghost: { flex: 1, height: 48, borderRadius: 13, backgroundColor: "#F4F6FA", alignItems: "center", justifyContent: "center" },
+  ghostTxt: { fontSize: 14, fontWeight: "800", color: "#374151" },
   rejectSolid: { flex: 1.4, height: 48, borderRadius: 13, backgroundColor: "#DC2626", alignItems: "center", justifyContent: "center" },
 });

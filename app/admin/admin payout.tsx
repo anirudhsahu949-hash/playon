@@ -300,7 +300,7 @@ export default function AdminPayoutManagement() {
                 setShowScheduleModal(true);
               }}
             >
-              <Ionicons name="create-outline" size={18} color="#fff" />
+              <Ionicons name="create-outline" size={18} color="#FFFFFF" />
               <Text style={s.scheduleBtnText}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -370,7 +370,7 @@ export default function AdminPayoutManagement() {
               {successfulPayouts.map((settlement) => (
                 <View key={settlement.id} style={s.historyCard}>
                   <View style={s.historyLeft}>
-                    <View style={[s.statusIcon, { backgroundColor: "#D1FAE5" }]}>
+                    <View style={[s.statusIcon, { backgroundColor: "#DCFCE7" }]}>
                       <Ionicons name="checkmark" size={16} color="#22C55E" />
                     </View>
                     <View style={s.historyInfo}>
@@ -483,10 +483,10 @@ export default function AdminPayoutManagement() {
                     disabled={processingPayout}
                   >
                     {processingPayout ? (
-                      <ActivityIndicator color="#fff" />
+                      <ActivityIndicator color="#FFFFFF" />
                     ) : (
                       <>
-                        <Ionicons name="send-outline" size={16} color="#fff" />
+                        <Ionicons name="send-outline" size={16} color="#FFFFFF" />
                         <Text style={m.processBtnText}>Process Payout</Text>
                       </>
                     )}
@@ -577,10 +577,10 @@ export default function AdminPayoutManagement() {
                 disabled={scheduleLoading}
               >
                 {scheduleLoading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
                   <>
-                    <Ionicons name="save-outline" size={16} color="#fff" />
+                    <Ionicons name="save-outline" size={16} color="#FFFFFF" />
                     <Text style={m.saveBtnText}>Save Schedule</Text>
                   </>
                 )}
@@ -605,10 +605,10 @@ export default function AdminPayoutManagement() {
 
 // ── Styles ────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F8FAFC" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   scroll: { paddingBottom: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  loadText: { marginTop: 12, fontSize: 14, color: "#64748B", fontWeight: "600" },
+  loadText: { marginTop: 12, fontSize: 14, color: "#6B7280", fontWeight: "600" },
 
   header: {
     backgroundColor: "#0A0F1E",
@@ -618,8 +618,8 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#fff" },
-  headerSub: { fontSize: 12, color: "#94A3B8", marginTop: 4 },
+  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
+  headerSub: { fontSize: 12, color: "#9CA3AF", marginTop: 4 },
   headerIcon: {
     width: 56,
     height: 56,
@@ -639,8 +639,8 @@ const s = StyleSheet.create({
   },
   statCardPending: { backgroundColor: "#FFFBEB", borderColor: "#FEF3C7" },
   statCardSuccess: { backgroundColor: "#F0FDF4", borderColor: "#DCFCE7" },
-  statNumber: { fontSize: 20, fontWeight: "900", color: "#0F172A", marginTop: 8 },
-  statLabel: { fontSize: 11, color: "#64748B", marginTop: 4, fontWeight: "700" },
+  statNumber: { fontSize: 20, fontWeight: "900", color: "#0A0F1E", marginTop: 8 },
+  statLabel: { fontSize: 11, color: "#6B7280", marginTop: 4, fontWeight: "700" },
 
   scheduleCard: {
     backgroundColor: "#EFF6FF",
@@ -663,30 +663,30 @@ const s = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
   },
-  scheduleBtnText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  scheduleBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
 
   tabsContainer: { flexDirection: "row", gap: 8, paddingHorizontal: 16, marginBottom: 16 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#E2E8F0", alignItems: "center" },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#E5E7EB", alignItems: "center" },
   tabActive: { backgroundColor: "#3B82F6" },
-  tabText: { fontSize: 12, fontWeight: "700", color: "#64748B" },
-  tabTextActive: { color: "#fff" },
+  tabText: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
+  tabTextActive: { color: "#FFFFFF" },
 
   listContainer: { paddingHorizontal: 16 },
   ownerCard: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E5E7EB",
   },
   ownerLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
   avatar: { marginRight: 12 },
   ownerInfo: { flex: 1 },
-  ownerName: { fontSize: 14, fontWeight: "800", color: "#0F172A" },
+  ownerName: { fontSize: 14, fontWeight: "800", color: "#0A0F1E" },
   ownerEmail: { fontSize: 11, color: "#9CA3AF", marginTop: 2 },
   ownerAmount: { fontSize: 13, fontWeight: "900", color: "#22C55E", marginTop: 4 },
 
@@ -694,32 +694,32 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E5E7EB",
   },
   historyLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
   statusIcon: { width: 32, height: 32, borderRadius: 16, justifyContent: "center", alignItems: "center" },
   historyInfo: { marginLeft: 12, flex: 1 },
-  historyOwner: { fontSize: 14, fontWeight: "800", color: "#0F172A" },
-  historyMethod: { fontSize: 11, color: "#64748B", marginTop: 2, fontWeight: "600" },
+  historyOwner: { fontSize: 14, fontWeight: "800", color: "#0A0F1E" },
+  historyMethod: { fontSize: 11, color: "#6B7280", marginTop: 2, fontWeight: "600" },
   historyRight: { alignItems: "flex-end" },
-  historyAmount: { fontSize: 13, fontWeight: "900", color: "#0F172A" },
+  historyAmount: { fontSize: 13, fontWeight: "900", color: "#0A0F1E" },
   historyDate: { fontSize: 10, color: "#9CA3AF", marginTop: 2 },
 
   emptyState: { alignItems: "center", paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#0F172A", marginTop: 12 },
-  emptySub: { fontSize: 13, color: "#64748B", marginTop: 4, textAlign: "center", paddingHorizontal: 16 },
+  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#0A0F1E", marginTop: 12 },
+  emptySub: { fontSize: 13, color: "#6B7280", marginTop: 4, textAlign: "center", paddingHorizontal: 16 },
 });
 
 // ── Modal Styles ──────────────────────────────────────────────────────────
 const m = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "90%",
@@ -731,11 +731,11 @@ const m = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E5E7EB",
     alignSelf: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 22, fontWeight: "900", color: "#0F172A", marginBottom: 20 },
+  title: { fontSize: 22, fontWeight: "900", color: "#0A0F1E", marginBottom: 20 },
   label: {
     fontSize: 11,
     fontWeight: "800",
@@ -754,7 +754,7 @@ const m = StyleSheet.create({
     borderColor: "#E5E7EB",
   },
   boxLabel: { fontSize: 11, color: "#9CA3AF", fontWeight: "700" },
-  boxValue: { fontSize: 16, fontWeight: "900", color: "#0F172A", marginTop: 4 },
+  boxValue: { fontSize: 16, fontWeight: "900", color: "#0A0F1E", marginTop: 4 },
   amountValue: { fontSize: 24, fontWeight: "900", color: "#22C55E", marginTop: 4 },
 
   methodCard: {
@@ -768,7 +768,7 @@ const m = StyleSheet.create({
     borderColor: "#E5E7EB",
   },
   methodCardActive: { backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" },
-  methodTitle: { fontSize: 14, fontWeight: "800", color: "#0F172A" },
+  methodTitle: { fontSize: 14, fontWeight: "800", color: "#0A0F1E" },
   methodSub: { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
 
   infoBox: {
@@ -782,7 +782,7 @@ const m = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: "#3B82F6",
   },
-  infoText: { flex: 1, fontSize: 12, color: "#1E40AF", fontWeight: "600", lineHeight: 18 },
+  infoText: { flex: 1, fontSize: 12, color: "#1D4ED8", fontWeight: "600", lineHeight: 18 },
 
   timeInput: {
     backgroundColor: "#F9FAFB",
@@ -809,7 +809,7 @@ const m = StyleSheet.create({
   },
   quickBtnActive: { backgroundColor: "#3B82F6" },
   quickBtnText: { fontSize: 12, fontWeight: "700", color: "#374151" },
-  quickBtnTextActive: { color: "#fff" },
+  quickBtnTextActive: { color: "#FFFFFF" },
 
   processBtn: {
     flexDirection: "row",
@@ -821,7 +821,7 @@ const m = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 10,
   },
-  processBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  processBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
 
   saveBtn: {
     flexDirection: "row",
@@ -833,7 +833,7 @@ const m = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 10,
   },
-  saveBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
 
   cancelBtn: {
     backgroundColor: "#F3F4F6",

@@ -49,7 +49,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
+    borderTopColor: "#F4F6FA",
     paddingBottom: Platform.OS === "ios" ? 40 : 58,
     paddingTop: 8,
     paddingHorizontal: 4,

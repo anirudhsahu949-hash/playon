@@ -11,11 +11,11 @@ import { Ionicons } from "@expo/vector-icons";
 import AdminNavBar from "./adminavabar";
 
 // ─── Tokens ───────────────────────────────────────────────────────────────────
-const DARK    = "#0B1220";
+const DARK    = "#0A0F1E";
 const WHITE   = "#FFFFFF";
-const GREEN   = "#4DB408";
-const GREEN_LT= "#EBF9E0";
-const BODY_BG = "#F5F6FA";
+const GREEN   = "#16A34A";
+const GREEN_LT= "#F0FDF4";
+const BODY_BG = "#F4F6FA";
 const GRAY1   = "#F3F4F6";
 const GRAY2   = "#E5E7EB";
 const GRAY3   = "#9CA3AF";
@@ -605,10 +605,10 @@ export default function AdminNotificationCenter() {
             <View style={s.statsStrip}>
               {[
                 { val: cancellations.length, lbl: "Cancellations", color: WHITE        },
-                { val: pendingRefunds,        lbl: "Refunds Due",   color: "#F87171"    },
+                { val: pendingRefunds,        lbl: "Refunds Due",   color: "#EF4444"    },
                 { val: tickets.length,        lbl: "Open Tickets",  color: "#FBBF24"    },
-                { val: unrepliedTickets,      lbl: "No Reply",      color: "#F87171"    },
-                { val: urgentTickets,         lbl: "Urgent",        color: "#FCA5A5"    },
+                { val: unrepliedTickets,      lbl: "No Reply",      color: "#EF4444"    },
+                { val: urgentTickets,         lbl: "Urgent",        color: "#FECACA"    },
               ].map((st, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <View style={s.stripDiv} />}
@@ -758,7 +758,7 @@ const m = StyleSheet.create({
   sectionLbl: { fontSize: 11, fontWeight: "800", color: GRAY3, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 6, marginTop: 4 },
   block:      { backgroundColor: WHITE, borderRadius: 13, borderWidth: 1, borderColor: GRAY2, marginBottom: 12, overflow: "hidden" },
   actionBox:  { flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: AMBER_LT, borderRadius: 11, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#FDE68A" },
-  actionTxt:  { flex: 1, fontSize: 12, color: "#92400E", lineHeight: 18, fontWeight: "500" },
+  actionTxt:  { flex: 1, fontSize: 12, color: "#B45309", lineHeight: 18, fontWeight: "500" },
   reasonBox:  { backgroundColor: GRAY1, borderRadius: 11, padding: 12, marginBottom: 12 },
   reasonLbl:  { fontSize: 10, fontWeight: "800", color: GRAY3, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 5 },
   reasonTxt:  { fontSize: 13, color: GRAY5, lineHeight: 19 },
@@ -799,7 +799,7 @@ const s = StyleSheet.create({
   statsStrip: { flexDirection: "row", backgroundColor: DARK, paddingHorizontal: 8, paddingBottom: 18 },
   stripItem:  { flex: 1, alignItems: "center" },
   stripVal:   { fontSize: 14, fontWeight: "900" },
-  stripLbl:   { fontSize: 8, color: "#64748B", marginTop: 3, textAlign: "center", fontWeight: "600" },
+  stripLbl:   { fontSize: 8, color: "#6B7280", marginTop: 3, textAlign: "center", fontWeight: "600" },
   stripDiv:   { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.08)" },
 
   tabsWrap: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 12, gap: 10, backgroundColor: BODY_BG },

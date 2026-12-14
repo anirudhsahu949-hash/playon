@@ -20,7 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
-const DARK   = "#0B1220";
+const DARK   = "#0A0F1E";
 const ACCENT = "#7C3AED"; // purple — PCoin brand color
 const ACCENT_LT = "#EDE9FE";
 const GREEN  = "#16A34A";
@@ -194,7 +194,7 @@ export default function PcoinAdminScreen() {
   {/* ── HEADER ── */}
   <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={10}>
-          <Ionicons name="chevron-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle}>PCoin Control</Text>
@@ -230,7 +230,7 @@ export default function PcoinAdminScreen() {
             value={enabled}
             onValueChange={setEnabled}
             trackColor={{ false: GRAY2, true: ACCENT + "80" }}
-            thumbColor={enabled ? ACCENT : "#fff"}
+            thumbColor={enabled ? ACCENT : "#FFFFFF"}
           />
         </View>
 
@@ -321,9 +321,9 @@ export default function PcoinAdminScreen() {
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color="#fff" size="small" />
+              ? <ActivityIndicator color="#FFFFFF" size="small" />
               : <>
-                  <Ionicons name="save-outline" size={16} color="#fff" />
+                  <Ionicons name="save-outline" size={16} color="#FFFFFF" />
                   <Text style={s.saveBtnTxt}>Save Changes</Text>
                 </>
             }
@@ -421,7 +421,7 @@ export default function PcoinAdminScreen() {
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: "#F5F6FA" },
+  safe:   { flex: 1, backgroundColor: "#F4F6FA" },
   loader: { flex: 1, justifyContent: "center", alignItems: "center" },
   scroll: { paddingHorizontal: 16, paddingBottom: 24 },
 
@@ -433,16 +433,16 @@ const s = StyleSheet.create({
     paddingBottom: 18,
     marginTop: 0,
   },
-  safe: { flex: 1, backgroundColor: "#F5F6FA" },
+  safe: { flex: 1, backgroundColor: "#F4F6FA" },
   backBtn:    { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", alignItems: "center" },
-  headerTitle:{ color: "#fff", fontSize: 20, fontWeight: "900" },
-  headerSub:  { color: "#9DB3C3", fontSize: 12, fontWeight: "600", marginTop: 2 },
+  headerTitle:{ color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  headerSub:  { color: "#9CA3AF", fontSize: 12, fontWeight: "600", marginTop: 2 },
   headerIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: ACCENT_LT, justifyContent: "center", alignItems: "center" },
 
   // Status card
   statusCard: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    backgroundColor: "#fff", borderRadius: 16, borderWidth: 1.5,
+    backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1.5,
     padding: 16, marginTop: 16,
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 }, elevation: 2,
@@ -458,7 +458,7 @@ const s = StyleSheet.create({
   statCard: {
     flex: 1, borderRadius: 14, borderWidth: 1.5,
     overflow: "hidden", alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
   },
   statBg:  { width: "100%", alignItems: "center", paddingVertical: 10 },
   statVal: { fontSize: 22, fontWeight: "900" },
@@ -466,7 +466,7 @@ const s = StyleSheet.create({
 
   // Card
   card: {
-    backgroundColor: "#fff", borderRadius: 18, borderWidth: 1, borderColor: GRAY2,
+    backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: GRAY2,
     padding: 18, marginTop: 14,
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 }, elevation: 2,
@@ -506,7 +506,7 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: ACCENT, borderRadius: 14, paddingVertical: 14,
   },
-  saveBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
 
   // How it works
   howRow:  { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 4 },

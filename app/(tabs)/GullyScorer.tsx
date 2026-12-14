@@ -1,8 +1,9 @@
 import {
   View, Text, TextInput, StyleSheet, ScrollView,
-  TouchableOpacity, SafeAreaView, StatusBar, Platform, KeyboardAvoidingView,
+  TouchableOpacity, StatusBar, Platform, KeyboardAvoidingView,
   Alert, Modal, Share,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -205,6 +206,14 @@ function OversList({ timeline, showBowler }: { timeline: Ball[]; showBowler?: bo
 // =============================================================================
 export default function LocalScoreboard() {
   const router = useRouter();
+  // SafeAreaView imported from "react-native" does nothing on Android, which
+  // is why the green header used to carry a hard-coded 36px guess for the
+  // status bar. This is the real inset, the same number on both platforms and
+  // on every phone — notch, punch-hole or neither.
+  const insets = useSafeAreaInsets();
+  // Every scroll view on this screen shares this, so the last card always
+  // clears the gesture bar.
+  const pageStyle = [s.page, { paddingBottom: insets.bottom + 24 }];
 
   const [loaded, setLoaded]   = useState(false);
   const [sc, setSc]           = useState<MatchState | null>(null);
@@ -612,11 +621,11 @@ export default function LocalScoreboard() {
     return { bestBat, bestBowl };
   })();
 
-  if (!loaded) return <SafeAreaView style={s.safe} />;
+  if (!loaded) return <View style={s.safe} />;
 
   // ── Header (green, used on every screen) ─────────────────────────────────────
   const Header = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
-    <View style={s.header}>
+    <View style={[s.header, { paddingTop: insets.top + 12 }]}>
       <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel="Back">
         <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
       </TouchableOpacity>
@@ -630,7 +639,7 @@ export default function LocalScoreboard() {
 
   // ══════════════════════════════════════════════════════════════════════════
   return (
-    <SafeAreaView style={s.safe}>
+    <View style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor={BRAND} />
 
       {/* ════════ SETUP ════════ */}
@@ -646,7 +655,7 @@ export default function LocalScoreboard() {
             }
           />
           <ScrollView keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
+            showsVerticalScrollIndicator={false} contentContainerStyle={pageStyle}>
 
             {/* Teams */}
             <View style={s.card}>
@@ -753,7 +762,7 @@ export default function LocalScoreboard() {
       {/* ════════ INNINGS BREAK ════════ */}
       {sc?.status === "innings_break" && (
         <>
-          <View style={[s.header, s.heroHeader]}>
+          <View style={[s.header, s.heroHeader, { paddingTop: insets.top + 12 }]}>
             <View style={s.headerTopRow}>
               <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel="Back">
                 <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
@@ -764,7 +773,7 @@ export default function LocalScoreboard() {
               </TouchableOpacity>
             </View>
             <View style={s.heroCenter}>
-              <TeamDot letter={teamLetter(sc.innings1!.teamName)} color={teamColor(sc.innings1!.teamName)} size={44} />
+              <TeamDot letter={teamLetter(sc.innings1!.teamName)} color={teamColor(sc.innings1!.teamName)} size={38} />
               <Text style={s.heroBig}>{sc.innings1!.teamName} {sc.innings1!.runs}/{sc.innings1!.wickets}</Text>
               <Text style={s.heroSub}>{oversStr(sc.innings1!.balls)} overs</Text>
               <View style={s.targetPill}>
@@ -774,7 +783,7 @@ export default function LocalScoreboard() {
               </View>
             </View>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={pageStyle}>
             <TouchableOpacity style={s.primaryBtn} onPress={startInnings2} activeOpacity={0.9}>
               <Ionicons name="play" size={18} color="#FFFFFF" />
               <Text style={s.primaryBtnTxt}>Start 2nd Innings</Text>
@@ -787,7 +796,9 @@ export default function LocalScoreboard() {
       {/* ════════ LIVE ════════ */}
       {sc?.status === "live" && (
         <>
-          <View style={[s.header, { paddingBottom: 70 }]}>
+          {/* The live screen builds its header inline instead of using
+              <Header>, so it needs the status-bar inset of its own. */}
+          <View style={[s.header, { paddingTop: insets.top + 12, paddingBottom: 70 }]}>
             <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel="Back">
               <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
             </TouchableOpacity>
@@ -800,7 +811,7 @@ export default function LocalScoreboard() {
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.page, { paddingTop: 0 }]} style={{ marginTop: -60 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[pageStyle, { paddingTop: 0 }]} style={{ marginTop: -60 }}>
             {/* Score card */}
             <View style={s.board}>
               <View style={s.boardTopRow}>
@@ -966,7 +977,7 @@ export default function LocalScoreboard() {
       {/* ════════ COMPLETED ════════ */}
       {sc?.status === "completed" && sc.innings1 && (
         <>
-          <View style={[s.header, s.heroHeader]}>
+          <View style={[s.header, s.heroHeader, { paddingTop: insets.top + 12 }]}>
             <View style={s.headerTopRow}>
               <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel="Back">
                 <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
@@ -974,13 +985,13 @@ export default function LocalScoreboard() {
               <Text style={[s.headerTitle, { flex: 1 }]}>Match result</Text>
             </View>
             <View style={s.heroCenter}>
-              <View style={s.trophy}><Ionicons name="trophy" size={30} color={AMBER_DARK} /></View>
+              <View style={s.trophy}><Ionicons name="trophy" size={26} color={AMBER_DARK} /></View>
               <Text style={s.heroBig}>{resultInfo?.winner ? `${resultInfo.winner} won!` : "Match tied!"}</Text>
               <Text style={s.heroSub}>{resultInfo?.line}</Text>
             </View>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={pageStyle}>
             {/* Both scores */}
             <View style={[s.card, { padding: 0, overflow: "hidden" }]}>
               {[
@@ -1083,7 +1094,7 @@ export default function LocalScoreboard() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -1146,37 +1157,37 @@ function renderScorecard(inn: InningsSnap, title: string, asCard: boolean) {
 // ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: PAGE_BG },
-  page: { padding: 14, gap: 12, paddingBottom: 40 },
+  page: { padding: 12, gap: 10, paddingBottom: 32 },
 
   // header
   header: {
     backgroundColor: BRAND, flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 12, paddingTop: Platform.OS === "android" ? 40 : 12, paddingBottom: 16,
+    paddingHorizontal: 12, paddingBottom: 12,   // paddingTop comes from the inset
   },
-  heroHeader: { flexDirection: "column", alignItems: "stretch", gap: 14, paddingBottom: 24 },
+  heroHeader: { flexDirection: "column", alignItems: "stretch", gap: 12, paddingBottom: 18 },
   headerTopRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: HEADER_BTN, alignItems: "center", justifyContent: "center" },
   headerTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
   headerSub: { color: HEADER_SUB, fontSize: 11, marginTop: 2 },
   heroCenter: { alignItems: "center", gap: 6 },
-  heroBig: { color: "#FFFFFF", fontSize: 24, fontWeight: "900", textAlign: "center", marginTop: 4 },
-  heroSub: { color: HEADER_SUB, fontSize: 14, fontWeight: "600" },
-  trophy: { width: 64, height: 64, borderRadius: 32, backgroundColor: GOLD, alignItems: "center", justifyContent: "center" },
-  targetPill: { backgroundColor: GOLD, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7, marginTop: 8 },
+  heroBig: { color: "#FFFFFF", fontSize: 21, fontWeight: "900", textAlign: "center", marginTop: 3 },
+  heroSub: { color: HEADER_SUB, fontSize: 13, fontWeight: "600" },
+  trophy: { width: 54, height: 54, borderRadius: 27, backgroundColor: GOLD, alignItems: "center", justifyContent: "center" },
+  targetPill: { backgroundColor: GOLD, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, marginTop: 6 },
   targetPillTxt: { color: AMBER_DARK, fontWeight: "800", fontSize: 14 },
 
   // cards
   card: {
-    backgroundColor: CARD_BG, borderRadius: 18, borderWidth: 1, borderColor: CARD_BORDER, padding: 16,
+    backgroundColor: CARD_BG, borderRadius: 16, borderWidth: 1, borderColor: CARD_BORDER, padding: 13,
     shadowColor: "#0F2C20", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1,
   },
-  secLabel: { color: BRAND, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, marginBottom: 12 },
-  divider: { height: 1, backgroundColor: DIVIDER, marginVertical: 14 },
+  secLabel: { color: BRAND, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, marginBottom: 9 },
+  divider: { height: 1, backgroundColor: DIVIDER, marginVertical: 11 },
   emptyTxt: { color: TEXT_GRAY, fontSize: 13 },
 
   // setup
   teamsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  teamInputWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 10, height: 52 },
+  teamInputWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 10, height: 46 },
   teamInput: { flex: 1, color: TEXT_DARK, fontSize: 15, fontWeight: "700", paddingVertical: 0 },
   teamDot: { alignItems: "center", justifyContent: "center" },
   teamDotTxt: { color: "#FFFFFF", fontWeight: "800" },
@@ -1189,28 +1200,28 @@ const s = StyleSheet.create({
   rowSubLong: { color: TEXT_MID, fontSize: 12, lineHeight: 17, marginTop: 3 },
 
   stepBig: { flexDirection: "row", alignItems: "center", backgroundColor: INPUT_BG, borderRadius: 12 },
-  stepBigBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  stepBigVal: { minWidth: 34, textAlign: "center", fontSize: 20, fontWeight: "900", color: TEXT_DARK },
+  stepBigBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  stepBigVal: { minWidth: 32, textAlign: "center", fontSize: 18, fontWeight: "900", color: TEXT_DARK },
   stepSmall: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  stepSmallBtn: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
-  stepSmallVal: { fontSize: 20, fontWeight: "900", color: TEXT_DARK },
+  stepSmallBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
+  stepSmallVal: { fontSize: 18, fontWeight: "900", color: TEXT_DARK },
   stepMinus: { fontSize: 22, fontWeight: "700", color: TEXT_DARK, lineHeight: 24 },
   stepPlus: { fontSize: 22, fontWeight: "700", color: BRAND, lineHeight: 24 },
 
-  overChips: { flexDirection: "row", gap: 6, marginTop: 12 },
-  overChip: { flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
+  overChips: { flexDirection: "row", gap: 6, marginTop: 10 },
+  overChip: { flex: 1, height: 34, borderRadius: 10, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
   overChipOn: { backgroundColor: GREEN_SOFT, borderColor: BRAND, borderWidth: 1.5 },
   overChipTxt: { color: "#344054", fontWeight: "800", fontSize: 13 },
   overChipTxtOn: { color: BRAND },
 
   playersGrid: { flexDirection: "row", gap: 10, marginTop: 10 },
-  playerBox: { flex: 1, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
+  playerBox: { flex: 1, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, gap: 5 },
   playerBoxLbl: { color: TEXT_MID, fontSize: 12, fontWeight: "700" },
 
   segment: { flexDirection: "row", backgroundColor: INPUT_BG, borderRadius: 12, padding: 4, gap: 4 },
-  segBtn: { flex: 1, height: 44, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  segBtn: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   segBtnOn: { backgroundColor: BRAND },
-  segTxt: { color: TEXT_MID, fontWeight: "800", fontSize: 14 },
+  segTxt: { color: TEXT_MID, fontWeight: "800", fontSize: 13.5 },
   segTxtOn: { color: "#FFFFFF" },
 
   switchTrack: { width: 52, height: 30, borderRadius: 15, backgroundColor: "#D0D5DD", padding: 3, justifyContent: "center" },
@@ -1218,18 +1229,18 @@ const s = StyleSheet.create({
   switchThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF", alignSelf: "flex-start" },
   switchThumbOn: { alignSelf: "flex-end" },
 
-  primaryBtn: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: BRAND, borderRadius: 14, height: 56 },
-  primaryBtnTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 16 },
+  primaryBtn: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: BRAND, borderRadius: 13, height: 50 },
+  primaryBtnTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 15 },
 
-  histRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: DIVIDER },
-  histIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
+  histRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: DIVIDER },
+  histIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
   histTeams: { color: TEXT_DARK, fontWeight: "800", fontSize: 13 },
   histSummary: { color: TEXT_GRAY, fontSize: 11, marginTop: 2 },
   histResult: { color: BRAND, fontSize: 11, marginTop: 2, fontWeight: "800" },
 
   // live — score card
   board: {
-    backgroundColor: SCORE_BG, borderRadius: 20, padding: 16, gap: 10,
+    backgroundColor: SCORE_BG, borderRadius: 18, padding: 13, gap: 8,
     shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
   boardTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
@@ -1238,17 +1249,17 @@ const s = StyleSheet.create({
   innBadge: { backgroundColor: ON_DARK_SURF, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   innBadgeTxt: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   boardScoreRow: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
-  boardScore: { color: "#FFFFFF", fontSize: 48, fontWeight: "900", lineHeight: 52 },
-  boardOvers: { color: ON_DARK_DIM, fontSize: 14, marginBottom: 8 },
+  boardScore: { color: "#FFFFFF", fontSize: 36, fontWeight: "900", lineHeight: 40 },
+  boardOvers: { color: ON_DARK_DIM, fontSize: 13, marginBottom: 5 },
   boardStatRow: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
   boardStat: { color: ON_DARK_DIM, fontSize: 12, fontWeight: "700" },
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: ON_DARK_SURF, overflow: "hidden" },
   progressFill: { height: "100%", backgroundColor: GREEN_BAR, borderRadius: 3 },
-  thisOverRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" },
+  thisOverRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" },
   thisOverLbl: { color: ON_DARK_DIM, fontSize: 11, fontWeight: "700" },
   ballDotsRow: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  ballDot: { minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
-  ballDotEmpty: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.3)" },
+  ballDot: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
+  ballDotEmpty: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.3)" },
   ballDotTxt: { fontSize: 11, fontWeight: "800" },
 
   // tables
@@ -1269,31 +1280,31 @@ const s = StyleSheet.create({
 
   // tabs
   tabs: { flexDirection: "row", backgroundColor: CARD_BORDER, borderRadius: 12, padding: 4, gap: 4 },
-  tabBtn: { flex: 1, height: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  tabBtn: { flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   tabBtnOn: { backgroundColor: CARD_BG, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   tabTxt: { color: TEXT_MID, fontSize: 13, fontWeight: "700" },
   tabTxtOn: { color: BRAND, fontWeight: "800" },
 
   // scoring pad
-  pendingBar: { flexDirection: "row", alignItems: "center", backgroundColor: AMBER_SOFT, borderRadius: 12, borderWidth: 1, borderColor: AMBER_LINE, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  pendingBar: { flexDirection: "row", alignItems: "center", backgroundColor: AMBER_SOFT, borderRadius: 11, borderWidth: 1, borderColor: AMBER_LINE, paddingHorizontal: 11, paddingVertical: 8, gap: 8 },
   pendingTxt: { color: AMBER_DARK, fontSize: 12.5, fontWeight: "700", flex: 1 },
   pendingCancel: { color: AMBER_DARK, fontSize: 12, fontWeight: "900" },
-  padRow4: { flexDirection: "row", gap: 8 },
-  padRow2: { flexDirection: "row", gap: 8 },
-  runBtn: { flex: 1, height: 60, borderRadius: 14, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
+  padRow4: { flexDirection: "row", gap: 7 },
+  padRow2: { flexDirection: "row", gap: 7 },
+  runBtn: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
   runBtn0: { backgroundColor: INPUT_BG },
-  runBtnTxt: { color: TEXT_DARK, fontSize: 24, fontWeight: "900" },
-  bigRun: { flex: 1, height: 64, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  bigRunNum: { color: "#FFFFFF", fontSize: 26, fontWeight: "900" },
-  bigRunLbl: { color: "rgba(255,255,255,0.92)", fontSize: 12, fontWeight: "800" },
-  extraBtn: { flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: AMBER_LINE, backgroundColor: AMBER_SOFT, alignItems: "center", justifyContent: "center" },
+  runBtnTxt: { color: TEXT_DARK, fontSize: 19, fontWeight: "900" },
+  bigRun: { flex: 1, height: 50, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  bigRunNum: { color: "#FFFFFF", fontSize: 21, fontWeight: "900" },
+  bigRunLbl: { color: "rgba(255,255,255,0.92)", fontSize: 11, fontWeight: "800" },
+  extraBtn: { flex: 1, height: 40, borderRadius: 11, borderWidth: 1, borderColor: AMBER_LINE, backgroundColor: AMBER_SOFT, alignItems: "center", justifyContent: "center" },
   extraBtnOn: { backgroundColor: "#D97706", borderColor: "#D97706" },
-  extraBtnTxt: { color: AMBER_DARK, fontWeight: "800", fontSize: 13 },
-  padBottom: { flexDirection: "row", gap: 8 },
-  undoBtn: { flex: 1, flexDirection: "row", gap: 6, height: 56, borderRadius: 14, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
-  undoBtnTxt: { color: TEXT_DARK, fontWeight: "800", fontSize: 14 },
-  wktBtn: { flex: 2.4, height: 56, borderRadius: 14, backgroundColor: RED, alignItems: "center", justifyContent: "center" },
-  wktBtnTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 17, letterSpacing: 2 },
+  extraBtnTxt: { color: AMBER_DARK, fontWeight: "800", fontSize: 12.5 },
+  padBottom: { flexDirection: "row", gap: 7 },
+  undoBtn: { flex: 1, flexDirection: "row", gap: 6, height: 46, borderRadius: 12, borderWidth: 1, borderColor: CTRL_BORDER, backgroundColor: CARD_BG, alignItems: "center", justifyContent: "center" },
+  undoBtnTxt: { color: TEXT_DARK, fontWeight: "800", fontSize: 13.5 },
+  wktBtn: { flex: 2.4, height: 46, borderRadius: 12, backgroundColor: RED, alignItems: "center", justifyContent: "center" },
+  wktBtnTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 15, letterSpacing: 1.5 },
   tipTxt: { textAlign: "center", color: TEXT_GRAY, fontSize: 11 },
 
   // over-by-over
@@ -1314,21 +1325,21 @@ const s = StyleSheet.create({
   scExtras: { color: TEXT_GRAY, fontSize: 12, marginTop: 10 },
 
   // result
-  resRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
+  resRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, paddingVertical: 11 },
   resNameWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   resName: { color: TEXT_MID, fontSize: 15, fontWeight: "700", flexShrink: 1 },
   wonPill: { backgroundColor: BRAND, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
   wonPillTxt: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
-  resScore: { color: TEXT_MID, fontSize: 18, fontWeight: "900" },
+  resScore: { color: TEXT_MID, fontSize: 16.5, fontWeight: "900" },
   resOvers: { color: TEXT_GRAY, fontSize: 12, width: 58, textAlign: "right" },
-  perfBox: { flex: 1, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
+  perfBox: { flex: 1, backgroundColor: INPUT_BG, borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
   perfLbl: { color: TEXT_GRAY, fontSize: 11, fontWeight: "700" },
   perfName: { color: TEXT_DARK, fontSize: 14, fontWeight: "800" },
   perfVal: { color: BRAND, fontSize: 13, fontWeight: "900" },
-  accHead: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  accHead: { height: 46, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   accTitle: { color: TEXT_DARK, fontSize: 14, fontWeight: "800", flex: 1 },
   resBtns: { flexDirection: "row", gap: 8, marginTop: 4 },
-  shareBtn: { flex: 1, height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: "#1FA855", backgroundColor: CARD_BG, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  shareBtn: { flex: 1, height: 48, borderRadius: 13, borderWidth: 1.5, borderColor: "#1FA855", backgroundColor: CARD_BG, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   shareTxt: { color: "#137A3C", fontSize: 14, fontWeight: "800" },
   linkBtn: { height: 46, alignItems: "center", justifyContent: "center" },
   linkBtnTxt: { color: BRAND, fontSize: 13, fontWeight: "800" },

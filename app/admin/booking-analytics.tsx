@@ -14,7 +14,7 @@ import AdminNavBar from "./adminavabar";
 const { width: SW } = Dimensions.get("window");
 const DARK  = "#0A0F1E";
 const ACCENT = "#0EA5A4";
-const COLORS = ["#6366F1","#22C55E","#F59E0B","#EF4444","#06B6D4","#8B5CF6","#EC4899","#14B8A6","#F97316","#84CC16"];
+const COLORS = ["#6366F1","#22C55E","#F59E0B","#EF4444","#0EA5A4","#7C3AED","#EC4899","#0EA5A4","#D97706","#22C55E"];
 
 type Booking = {
   id: string; userId?: string; userName?: string; userPhone?: string;
@@ -302,8 +302,8 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
           <View style={s.metricsRow}>
             {[
               {label:"Total Bookings",  value:String(analytics.totalBookings),  color:"#60A5FA"},
-              {label:"Total Revenue",   value:fmt(analytics.totalRevenue),       color:"#34D399"},
-              {label:"Cancel Rate",     value:`${analytics.cancelRate}%`,        color:"#F87171"},
+              {label:"Total Revenue",   value:fmt(analytics.totalRevenue),       color:"#22C55E"},
+              {label:"Cancel Rate",     value:`${analytics.cancelRate}%`,        color:"#EF4444"},
               {label:"Repeat Users",    value:String(analytics.repeatUsers),     color:"#FBBF24"},
             ].map((m)=>(
               <View key={m.label} style={s.metricCard}>
@@ -458,7 +458,7 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
         {/* ── Peak Day of Week ── */}
         <View style={s.card}>
           <View style={s.cardHeader}>
-            <Ionicons name="calendar" size={18} color="#06B6D4"/>
+            <Ionicons name="calendar" size={18} color="#0EA5A4"/>
             <Text style={s.cardTitle}>Peak Day of Week</Text>
           </View>
           <Text style={s.cardSub}>Which days users prefer to book turfs.</Text>
@@ -470,7 +470,7 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
             </View>
           ) : (
             <View style={{marginTop:14}}>
-              <BarChart rows={analytics.dowData.map((d)=>({label:d.label,value:d.value}))} color="#06B6D4"/>
+              <BarChart rows={analytics.dowData.map((d)=>({label:d.label,value:d.value}))} color="#0EA5A4"/>
             </View>
           )}
         </View>
@@ -479,12 +479,12 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
         {analytics.peakHours.length > 0 && (
           <View style={s.card}>
             <View style={s.cardHeader}>
-              <Ionicons name="time" size={18} color="#8B5CF6"/>
+              <Ionicons name="time" size={18} color="#7C3AED"/>
               <Text style={s.cardTitle}>Peak Booking Hours</Text>
             </View>
             <Text style={s.cardSub}>Most popular time slots across all turfs.</Text>
             <View style={{marginTop:14}}>
-              <BarChart rows={analytics.peakHours} color="#8B5CF6"/>
+              <BarChart rows={analytics.peakHours} color="#7C3AED"/>
             </View>
           </View>
         )}
@@ -492,7 +492,7 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
         {/* ── Owner Revenue ── */}
         <View style={s.card}>
           <View style={s.cardHeader}>
-            <Ionicons name="business" size={18} color="#14B8A6"/>
+            <Ionicons name="business" size={18} color="#0EA5A4"/>
             <Text style={s.cardTitle}>Revenue by Owner</Text>
           </View>
           <Text style={s.cardSub}>How much each owner's turfs have earned on the platform.</Text>
@@ -550,7 +550,7 @@ setBookings((snap.docs ?? []).map((d) => ({id: d.id, ...d.data()} as Booking)));
 }
 
 const s = StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#F0F4F8"}, loadWrap:{flex:1,justifyContent:"center",alignItems:"center",backgroundColor:DARK},
+  safe:{flex:1,backgroundColor:"#F4F6FA"}, loadWrap:{flex:1,justifyContent:"center",alignItems:"center",backgroundColor:DARK},
   loadText:{marginTop:12,color:"#9CA3AF",fontSize:15,fontWeight:"600"}, scroll:{paddingBottom:16},
   hero:{backgroundColor:DARK,paddingHorizontal:20,paddingTop:Platform.OS==="android"?(StatusBar.currentHeight||0)+14:18,paddingBottom:24,overflow:"hidden"},
   glow1:{position:"absolute",top:-40,right:-40,width:200,height:200,borderRadius:100,backgroundColor:"rgba(14,165,164,0.13)"},
@@ -584,5 +584,5 @@ const s = StyleSheet.create({
   noDataBox:{alignItems:"center",paddingVertical:24,gap:8},
   noDataTitle:{fontSize:15,fontWeight:"700",color:"#374151"}, noDataSub:{fontSize:12,color:"#9CA3AF",textAlign:"center",lineHeight:18},
   insightBox:{marginHorizontal:16,marginTop:16,backgroundColor:"#FFFBEB",borderRadius:16,padding:14,flexDirection:"row",alignItems:"flex-start",borderWidth:1,borderColor:"#FDE68A"},
-  insightTitle:{fontSize:13,fontWeight:"800",color:"#B45309"}, insightText:{fontSize:12,color:"#92400E",lineHeight:18,marginTop:4},
+  insightTitle:{fontSize:13,fontWeight:"800",color:"#B45309"}, insightText:{fontSize:12,color:"#B45309",lineHeight:18,marginTop:4},
 });

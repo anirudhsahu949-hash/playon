@@ -24,13 +24,13 @@ import { Ionicons } from "@expo/vector-icons";
 const SERVER_URL = "https://bookora-backend-95u4.onrender.com";
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
-const HEADER_BG = "#0B1220";
-const BODY_BG   = "#F5F6FA";
+const HEADER_BG = "#0A0F1E";
+const BODY_BG   = "#F4F6FA";
 const WHITE     = "#FFFFFF";
-const GREEN     = "#4DB408";
-const GREEN_LT  = "#EBF9E0";
-const GREEN_MD  = "#D4F0BC";
-const BRAND     = "#0B1220";
+const GREEN     = "#16A34A";
+const GREEN_LT  = "#F0FDF4";
+const GREEN_MD  = "#BBF7D0";
+const BRAND     = "#0A0F1E";
 const GRAY1     = "#F3F4F6";
 const GRAY2     = "#E5E7EB";
 const GRAY3     = "#9CA3AF";
@@ -50,29 +50,29 @@ type SavedMessage = {
 
 const TEMPLATES = [
   { icon: "flash",            label: "Flash Sale",    color: "#D97706", bg: "#FEF3C7", title: "⚡ Flash Sale is LIVE!",         body: "Book your turf now and get exclusive discounts. Limited slots available!" },
-  { icon: "checkmark-circle", label: "Booking",       color: "#059669", bg: "#D1FAE5", title: "🎉 Booking Confirmed!",           body: "Your booking has been confirmed. See you on the field!" },
-  { icon: "alarm",            label: "Reminder",      color: "#6366F1", bg: "#EEF2FF", title: "⏰ Match Reminder",               body: "Your booking is tomorrow. Get ready to play!" },
+  { icon: "checkmark-circle", label: "Booking",       color: "#16A34A", bg: "#DCFCE7", title: "🎉 Booking Confirmed!",           body: "Your booking has been confirmed. See you on the field!" },
+  { icon: "alarm",            label: "Reminder",      color: "#6366F1", bg: "#EFF6FF", title: "⏰ Match Reminder",               body: "Your booking is tomorrow. Get ready to play!" },
   { icon: "megaphone",        label: "Announce",      color: "#EC4899", bg: "#FCE7F3", title: "📣 New Feature Available!",      body: "Check out our latest update and explore new features on Playon." },
   { icon: "sunny",            label: "Weekend",       color: "#F59E0B", bg: "#FEF3C7", title: "☀️ Tomorrow is Sunday!",         body: "Weekend slots are filling fast. Hurry up and book your turf now!" },
-  { icon: "football",         label: "Match",         color: "#10B981", bg: "#D1FAE5", title: "⚽ Sunday Football Fever!",       body: "Gather your squad and lock your Sunday match before slots run out." },
+  { icon: "football",         label: "Match",         color: "#16A34A", bg: "#DCFCE7", title: "⚽ Sunday Football Fever!",       body: "Gather your squad and lock your Sunday match before slots run out." },
   { icon: "time",             label: "Limited",       color: "#DC2626", bg: "#FEE2E2", title: "🔥 Only Few Slots Left!",         body: "Prime evening slots are almost sold out for tomorrow." },
   { icon: "pricetag",         label: "Offer",         color: "#7C3AED", bg: "#EDE9FE", title: "💸 Special Discount Today",      body: "Book now and enjoy exclusive discounted prices on selected turfs." },
-  { icon: "gift",             label: "Reward",        color: "#EA580C", bg: "#FED7AA", title: "🎁 Surprise Reward Unlocked!",   body: "You've unlocked a special reward for your next booking." },
+  { icon: "gift",             label: "Reward",        color: "#D97706", bg: "#FDE68A", title: "🎁 Surprise Reward Unlocked!",   body: "You've unlocked a special reward for your next booking." },
   { icon: "rainy",            label: "Rain Alert",    color: "#2563EB", bg: "#DBEAFE", title: "🌧 Rain Alert",                  body: "Weather looks rainy tomorrow. Indoor slots are getting booked quickly." },
-  { icon: "partly-sunny",     label: "Nice Weather",  color: "#F59E0B", bg: "#FEF9C3", title: "🌤 Perfect Weather to Play!",    body: "Tomorrow's weather looks amazing for football. Book your slot now." },
+  { icon: "partly-sunny",     label: "Nice Weather",  color: "#F59E0B", bg: "#FFFBEB", title: "🌤 Perfect Weather to Play!",    body: "Tomorrow's weather looks amazing for football. Book your slot now." },
   { icon: "flame",            label: "Trending",      color: "#EF4444", bg: "#FEE2E2", title: "🔥 Turf Trending Near You",      body: "Players are booking rapidly right now. Don't miss your preferred slot." },
-  { icon: "people",           label: "Popular",       color: "#0891B2", bg: "#CFFAFE", title: "👥 Everyone's Booking Tonight",  body: "Peak evening slots are in high demand today." },
-  { icon: "trophy",           label: "Loyalty",       color: "#CA8A04", bg: "#FEF08A", title: "🏆 Loyal Player Reward",         body: "Thanks for playing with Playon. Enjoy exclusive perks on your next booking." },
-  { icon: "moon",             label: "Night Match",   color: "#4338CA", bg: "#E0E7FF", title: "🌙 Night Match Plans?",          body: "Cool weather and floodlights are waiting. Book your late-night game." },
+  { icon: "people",           label: "Popular",       color: "#0F766E", bg: "#CCFBF1", title: "👥 Everyone's Booking Tonight",  body: "Peak evening slots are in high demand today." },
+  { icon: "trophy",           label: "Loyalty",       color: "#B45309", bg: "#FFFBEB", title: "🏆 Loyal Player Reward",         body: "Thanks for playing with Playon. Enjoy exclusive perks on your next booking." },
+  { icon: "moon",             label: "Night Match",   color: "#6D28D9", bg: "#EFF6FF", title: "🌙 Night Match Plans?",          body: "Cool weather and floodlights are waiting. Book your late-night game." },
   { icon: "sad",              label: "Miss You",      color: "#6B7280", bg: "#F3F4F6", title: "😢 We Miss You!",                body: "It's been a while since your last game. Time to get back on the turf!" },
   { icon: "reload",           label: "Comeback",      color: "#0EA5A4", bg: "#CCFBF1", title: "⚽ Ready for Your Next Match?",  body: "Your favorite turfs are waiting. Book again in seconds." },
 ];
 
 const ROLE_CFG: Record<string, { icon: string; color: string; bg: string; border: string; label: string }> = {
   user:            { icon: "people",    color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE", label: "Users"     },
-  owner:           { icon: "business",  color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", label: "Owners"    },
+  owner:           { icon: "business",  color: "#16A34A", bg: "#F0FDF4", border: "#BBF7D0", label: "Owners"    },
   "turf-operator": { icon: "construct", color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", label: "Operators" },
-  all:             { icon: "globe",     color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE", label: "Everyone"  },
+  all:             { icon: "globe",     color: "#7C3AED", bg: "#EDE9FE", border: "#DDD6FE", label: "Everyone"  },
 };
 
 // ── Send button ───────────────────────────────────────────────────────────────

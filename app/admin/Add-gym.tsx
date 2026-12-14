@@ -27,7 +27,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const DARK = "#081120";
+const DARK = "#0A0F1E";
 const ACCENT = "#0EA5A4";
 
 // ── Gym amenities ───────────────────────────────────────────────────────────────
@@ -360,7 +360,7 @@ const handleSave = async () => {
           <View style={styles.glow1} />
           <View style={styles.glow2} />
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={20} color="#fff" />
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.heroTag}>Admin · New Venue</Text>
           <Text style={styles.heroTitle}>Add a Gym</Text>
@@ -416,7 +416,7 @@ const handleSave = async () => {
     value={splitSessions}
     onValueChange={setSplitSessions}
     trackColor={{ false: "#E5E7EB", true: ACCENT }}
-    thumbColor="#fff"
+    thumbColor="#FFFFFF"
   />
 </View>
 
@@ -610,7 +610,7 @@ const handleSave = async () => {
                 >
                   {on && (
                     <View style={styles.facilityCheck}>
-                      <Ionicons name="checkmark" size={11} color="#fff" />
+                      <Ionicons name="checkmark" size={11} color="#FFFFFF" />
                     </View>
                   )}
                   <Text style={styles.facilityIcon}>{a.icon}</Text>
@@ -631,7 +631,7 @@ const handleSave = async () => {
             <View style={styles.imageRow}>
               <TextInput style={[styles.input, { flex: 1 }]} placeholder="https://..." placeholderTextColor="#9CA3AF" value={imageInput} onChangeText={setImageInput} autoCapitalize="none" />
               <TouchableOpacity style={styles.addImgBtn} onPress={addImage}>
-                <Ionicons name="add" size={24} color="#fff" />
+                <Ionicons name="add" size={24} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
           </Field>
@@ -683,7 +683,7 @@ const handleSave = async () => {
                         <Text style={[styles.ownerName, sel && styles.ownerNameSelected]}>{o.name || "Unnamed"}</Text>
                         <Text style={[styles.ownerMeta, sel && styles.ownerMetaSelected]}>{o.email || o.phone || "—"}</Text>
                       </View>
-                      {sel && <Ionicons name="checkmark-circle" size={22} color="#fff" />}
+                      {sel && <Ionicons name="checkmark-circle" size={22} color="#FFFFFF" />}
                     </TouchableOpacity>
                   );
                 })}
@@ -700,10 +700,10 @@ const handleSave = async () => {
           activeOpacity={0.85}
         >
           {saving ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>
-              <Ionicons name="barbell-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
+              <Ionicons name="barbell-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
               <Text style={styles.submitText}>Add Gym</Text>
             </>
           )}
@@ -717,7 +717,7 @@ const handleSave = async () => {
 
 // ── Styles (mirrors add-turf.tsx + plan-editor additions) ───────────────────────
 const styles = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: "#F0F4F8" },
+  safe:   { flex: 1, backgroundColor: "#F4F6FA" },
   scroll: { paddingBottom: 24 },
 
   hero: {
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
 
   sectionHeader:  { flexDirection: "row", alignItems: "flex-start", marginBottom: 16 },
   sectionNum:     { width: 28, height: 28, borderRadius: 8, backgroundColor: DARK, justifyContent: "center", alignItems: "center", marginRight: 12, marginTop: 2 },
-  sectionNumText: { color: "#fff", fontSize: 13, fontWeight: "900" },
+  sectionNumText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
   sectionTitle:   { fontSize: 17, fontWeight: "900", color: "#111827" },
   sectionSub:     { fontSize: 12, color: "#9CA3AF", marginTop: 2, fontWeight: "500" },
 
@@ -778,9 +778,9 @@ const styles = StyleSheet.create({
   ownerCard:         { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#F9FAFB", borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: "#E5E7EB" },
   ownerCardSelected: { backgroundColor: DARK, borderColor: DARK },
   ownerAvatar:       { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", justifyContent: "center", alignItems: "center" },
-  ownerAvatarText:   { fontSize: 16, fontWeight: "900", color: "#fff" },
+  ownerAvatarText:   { fontSize: 16, fontWeight: "900", color: "#FFFFFF" },
   ownerName:         { fontSize: 15, fontWeight: "800", color: "#111827" },
-  ownerNameSelected: { color: "#fff" },
+  ownerNameSelected: { color: "#FFFFFF" },
   ownerMeta:         { fontSize: 12, color: "#9CA3AF", marginTop: 2 },
   ownerMetaSelected: { color: "rgba(255,255,255,0.7)" },
 
@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
     shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 10, elevation: 6,
   },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "900" },
+  submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
   toggleRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -2,22 +2,24 @@
   "expo": {
     "name": "Playon",
     "slug": "bookora",
-    "version": "2.0.2",
+    "version": "2.0.4",
     "orientation": "portrait",
-    "icon": "./assets/images/playon-icon-v15.png",
+    "icon": "./assets/images/playon-icon-v17.png",
     "scheme": "playon",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "appleTeamId": "22B27S5HQ7",
-"entitlements": {
-  "com.apple.security.application-groups": ["group.com.playonnew.app"]
-},
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.playonnew.app"
+        ]
+      },
       "supportsTablet": false,
       "bundleIdentifier": "com.playonnew.app",
-      "buildNumber": "27",
+      "buildNumber": "29",
       "googleServicesFile": "./GoogleService-Info.plist",
-      "icon": "./assets/images/playon-icon-v15.png",
+      "icon": "./assets/images/playon-icon-v17.png",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "PlayOn uses your location to show nearby sports venues.",
         "NSLocationAlwaysUsageDescription": "PlayOn uses your location to show nearby sports venues.",
@@ -52,7 +54,7 @@
       }
     },
     "android": {
-      "versionCode": 23,
+      "versionCode": 25,
       "googleServicesFile": "./google-services.json",
       "package": "com.playonnew.app",
       "softwareKeyboardLayoutMode": "pan",
@@ -63,18 +65,19 @@
         "RECEIVE_BOOT_COMPLETED",
         "POST_NOTIFICATIONS",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "READ_CONTACTS"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/playon-icon-v15.png",
-        "backgroundColor": "#0B1220"
+        "foregroundImage": "./assets/images/playon-icon-v17-adaptive.png",
+        "backgroundColor": "#04851F"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/playon-favicon-v16.png"
     },
     "plugins": [
       "expo-router",
@@ -86,7 +89,6 @@
           "iosDisplayInForeground": true,
           "defaultChannel": "bookora-default"
         }
-        
       ],
       [
         "expo-splash-screen",
@@ -109,21 +111,28 @@
           "locationWhenInUsePermission": "PlayOn uses your location to show nearby sports venues."
         }
       ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "PlayOn reads your contacts only when you choose players for a match, so you can add them by phone number."
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-web-browser",
       "./plugins/withGradleMirror",
-    [
+      [
         "expo-build-properties",
         {
           "android": {
-            "extraMavenRepos": ["../../node_modules/@notifee/react-native/android/libs"]
+            "extraMavenRepos": [
+              "../../node_modules/@notifee/react-native/android/libs"
+            ]
           }
         }
-        
-      ], "@bacons/apple-targets"
-
+      ],
+      "@bacons/apple-targets",
+      "@react-native-google-signin/google-signin"
     ],
-    
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
